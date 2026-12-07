@@ -1,0 +1,114 @@
+"""
+Second Love API.
+
+Receives an image of a garment and prepares it for the CNN model.
+Resizing and rescaling are NOT done here: they are the first layers of the model,
+so training and prediction always use exactly the same preprocessing.
+"""
+
+import io
+
+import numpy as np
+from fastapi import FastAPI, File, HTTPException, UploadFile
+from PIL import Image, ImageOps, UnidentifiedImageError
+
+# Image formats we accept. Everything else (e.g. PDF) is rejected with a clear error.
+ALLOWED_CONTENT_TYPES = {"image/jpeg", "image/png", "image/webp"}
+
+app = FastAPI(
+    title="Second Love API",
+    description="Predicts whether a garment should be reused (1) or recycled (0).",
+)
+
+
+def load_image_as_array(image_bytes: bytes) -> np.ndarray:
+    """
+    Turn the raw bytes of an uploaded file into a model-ready numpy array.
+
+    Steps:
+        1. Decode the bytes into an image (fails for corrupt or non-image files).
+        2. Correct the rotation using the EXIF orientation tag (phone photos).
+        3. Convert to RGB, so the image always has exactly 3 color channels.
+        4. Convert to a numpy array and add the batch dimension.
+
+    Resizing and rescaling are intentionally NOT done here, they are part of the model.
+
+    Args:
+        image_bytes: The raw content of the uploaded file.
+
+    Returns:
+        A numpy array with shape (1, height, width, 3).
+
+    Raises:
+        HTTPException: 400 if the bytes cannot be read as an image.
+
+    Known limitations:
+        The rotation correction only reads the EXIF "Orientation" tag in the file
+        metadata. It does not look at what is in the picture. If the tag is 1 (normal)
+        or missing, the image is left unchanged. This is the case for screenshots,
+        downloaded images and most PNG or WebP files. So an image that is lying on
+        its side but has no EXIF tag will NOT be corrected. Detecting that would need
+        its own model, which is out of scope. Data augmentation (random rotations
+        during training) helps the model to cope with slightly rotated images.
+    """
+    try:
+        # 1. Decode the bytes into an image
+        image = Image.open(io.BytesIO(image_bytes))
+
+        # 2. Rotate according to the EXIF orientation tag (does nothing if there is none)
+        image = ImageOps.exif_transpose(image)
+
+        # 3. Make sure there are exactly 3 color channels (handles RGBA, grayscale, ...)
+        image = image.convert("RGB")
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as error:
+        raise HTTPException(
+            status_code=400,
+            detail="The file could not be read as an image. Please upload a valid JPEG, PNG or WebP.",
+        ) from error
+
+    # 4. Numpy array with shape (height, width, 3) ...
+    image_array = np.array(image)
+
+    # ... plus the batch dimension: (1, height, width, 3)
+    return np.expand_dims(image_array, axis=0)
+
+
+@app.get("/")
+def root():
+    """Health check: returns a simple status to show that the API is running."""
+    return {"status": "ok"}
+
+
+@app.post("/predict")
+async def predict(file: UploadFile = File(...)):
+    """
+    Receive an uploaded image and prepare it for the model.
+
+    Currently only returns the shape of the prepared array. The model prediction
+    will be added once a trained model is available.
+
+    Args:
+        file: The uploaded image (JPEG, PNG or WebP).
+
+    Returns:
+        The filename and the shape of the prepared array.
+
+    Raises:
+        HTTPException: 415 if the file type is not allowed,
+            400 if the file cannot be read as an image.
+    """
+    # Check the file type announced by the client
+    if file.content_type not in ALLOWED_CONTENT_TYPES:
+        raise HTTPException(
+            status_code=415,
+            detail="Unsupported file type. Please upload a JPEG, PNG or WebP image.",
+        )
+
+    # Read the raw bytes and turn them into a model-ready array
+    image_bytes = await file.read()
+    image_array = load_image_as_array(image_bytes)
+
+    return {
+        "filename": file.filename,
+        "shape": list(image_array.shape),
+    }
