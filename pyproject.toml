@@ -1,0 +1,17 @@
+[project]
+name = "second-love-2391"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "pierre humeau", email = "pierre@thisisreup.com" }
+]
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+second-love-2391 = "second_love_2391:main"
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
