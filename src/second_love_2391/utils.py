@@ -2,19 +2,32 @@ import os
 from pathlib import Path
 from datasets import load_dataset, load_from_disk
 import warnings
+import numpy as np
 
-kaggle_dataset_url = os.getenv('DATA_URL', "wargoninnovation/clothingdatasetsecondhand")
+hf_dataset_url = os.getenv('DATA_URL', "wargoninnovation/clothingdatasetsecondhand")
 proj_root = Path(__file__).resolve().parents[2]
 
-def load_data(dataset_url:str=kaggle_dataset_url,
+usage = {
+    'export': 1,
+    'reuse': 1,
+    'recycle': 0,
+    'rcycle': 0
+
+}
+
+def load_data(dataset_url:str=hf_dataset_url,
               make_copy='auto',
               force_download=False):
-    """Download the specified dataset.
+    """
+    Download the specified dataset.
 
     Args:
-        dataset_url (str, optional): _description_. Defaults to kaggle_dataset_url.
-        make_copy (str, optional): _description_. Defaults to 'auto'.
-        force_download (bool, optional): _description_. Defaults to False.
+        dataset_url (str, optional):
+            Path to HuggingFace database. Defaults to hf_dataset_url.
+        make_copy (str, optional):
+            Create local copy? Defaults to 'auto' (copy to be created if it does not exist yet).
+        force_download (bool, optional):
+            Redownload database? Defaults to False.
 
     Returns:
         datasets.dataset_dict.DatasetDict: dataset
@@ -54,6 +67,7 @@ def get_train_data():
 def get_test_data():
     _, test_data = get_train_test_data()
     return test_data
+
 
 if __name__ == '__main__':
     load_data(make_copy=False)
