@@ -1,7 +1,7 @@
 [project]
 name = "second-love-2391"
 version = "0.1.0"
-description = "Add your description here"
+description = "The Second Love project - how an image can change a clothe's destiny."
 readme = "README.md"
 authors = [
     { name = "pierre humeau", email = "pierre@thisisreup.com" }
