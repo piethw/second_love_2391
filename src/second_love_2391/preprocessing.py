@@ -5,6 +5,41 @@ from second_love_2391.utils import get_train_data, get_test_data
 from PIL import Image
 from io import BytesIO
 
+IMAGE_SIZE = (224, 224)          # (height, width)
+IMAGE_SHAPE = (*IMAGE_SIZE, 3)   # what the model's Input expects
+
+
+def preprocess_images(images, image_size=IMAGE_SIZE) -> np.ndarray:
+    """
+    Resize and normalise a list of images for the CNN.
+
+    Args:
+        images: list of PIL images (any size).
+        image_size: target (height, width).
+
+    Returns:
+        np.ndarray: shape (n, height, width, 3), values in [-0.5, 0.5].
+    """
+    arrays = [
+        np.asarray(img.convert("RGB").resize((image_size[1], image_size[0])))  # PIL wants (width, height)
+        for img in images
+    ]
+    X = np.stack(arrays).astype(np.float32)
+    return X / 255.0 - 0.5
+
+
+def preprocess_single_image(img, image_size=IMAGE_SIZE) -> np.ndarray:
+    """
+    Preprocess ONE image (PIL image or raw bytes) for model.predict, e.g. in the API.
+
+    Returns:
+        np.ndarray: shape (1, height, width, 3).
+    """
+    if isinstance(img, (bytes, bytearray)):
+        img = Image.open(BytesIO(img))
+    return preprocess_images([img], image_size)
+
+
 class DataSample():
     """
     Class for initial data processing

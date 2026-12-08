@@ -4,17 +4,21 @@ Second Love API.
 Receives an image of a garment, prepares it and asks the CNN model whether the
 garment should be reused or recycled.
 
-Resizing and rescaling are NOT done here: they are the first layers of the model,
-so training and prediction always use exactly the same preprocessing.
+The API only decodes the upload and fixes its rotation. Resizing, normalisation and
+the batch dimension are done by `preprocess_single_image` from the package
+(second_love_2391.preprocessing), so the API uses the same preprocessing as the
+training code.
+
 """
 
 import io
 from pathlib import Path
 
-import numpy as np
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from PIL import Image, ImageOps, UnidentifiedImageError
 from tensorflow import keras
+from second_love_2391.preprocessing import preprocess_single_image
+
 
 # Image formats we accept. Everything else (e.g. PDF) is rejected with a clear error.
 ALLOWED_CONTENT_TYPES = {"image/jpeg", "image/png", "image/webp"}
@@ -38,23 +42,22 @@ app = FastAPI(
 model = keras.models.load_model(MODEL_PATH)
 
 
-def load_image_as_array(image_bytes: bytes) -> np.ndarray:
+def decode_image(image_bytes: bytes) -> Image.Image:
     """
-    Turn the raw bytes of an uploaded file into a model-ready numpy array.
+    Turn the raw bytes of an uploaded file into an upright RGB image.
 
     Steps:
         1. Decode the bytes into an image (fails for corrupt or non-image files).
         2. Correct the rotation using the EXIF orientation tag (phone photos).
         3. Convert to RGB, so the image always has exactly 3 color channels.
-        4. Convert to a numpy array and add the batch dimension.
 
-    Resizing and rescaling are intentionally NOT done here, they are part of the model.
+        Resizing and normalisation are NOT done here, see `preprocess_single_image`.
 
     Args:
         image_bytes: The raw content of the uploaded file.
 
     Returns:
-        A numpy array with shape (1, height, width, 3).
+        A PIL image in RGB mode, in its original size.
 
     Raises:
         HTTPException: 400 if the bytes cannot be read as an image.
@@ -76,18 +79,12 @@ def load_image_as_array(image_bytes: bytes) -> np.ndarray:
         image = ImageOps.exif_transpose(image)
 
         # 3. Make sure there are exactly 3 color channels (handles RGBA, grayscale, ...)
-        image = image.convert("RGB")
+        return image.convert("RGB")
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as error:
         raise HTTPException(
             status_code=400,
             detail="The file could not be read as an image. Please upload a valid JPEG, PNG or WebP.",
         ) from error
-
-    # 4. Numpy array with shape (height, width, 3) ...
-    image_array = np.array(image)
-
-    # ... plus the batch dimension: (1, height, width, 3)
-    return np.expand_dims(image_array, axis=0)
 
 
 @app.get("/")
@@ -119,9 +116,13 @@ async def predict(file: UploadFile = File(...)):
             detail="Unsupported file type. Please upload a JPEG, PNG or WebP image.",
         )
 
-    # Read the raw bytes and turn them into a model-ready array
+    # Read the raw bytes, decode them and fix the rotation
     image_bytes = await file.read()
-    image_array = load_image_as_array(image_bytes)
+    image = decode_image(image_bytes)
+
+    # Resize, normalise and add the batch dimension: shape (1, 224, 224, 3)
+    image_array = preprocess_single_image(image)
+
 
     # Ask the model: it returns one value per image, the probability of class 1 (reuse)
     probability_reuse = float(model.predict(image_array, verbose=0)[0][0])
