@@ -21,7 +21,7 @@ The contract between the API and the model (agreed in the team):
               A value close to 0 means class 0 (recycle).
 
 Usage (from the project root):
-    uv run python src/second_love_2391/api/create_dummy_model.py
+        uv run python api/create_dummy_model.py
 """
 
 from pathlib import Path
@@ -33,9 +33,9 @@ from tensorflow.keras import layers
 # Only change this number here, it is used by the Resizing layer below.
 IMG_SIZE = (224, 224)
 
-# Where the model is saved. This file lives in src/second_love_2391/api/, so the
-# project root is 3 levels above it: api -> second_love_2391 -> src -> project root.
-MODELS_DIR = Path(__file__).resolve().parents[3] / "models"
+# Where the model is saved. This file lives in api/, so the project root is
+# 1 level above it: api -> project root.
+MODELS_DIR = Path(__file__).resolve().parents[1] / "models"
 MODEL_PATH = MODELS_DIR / "dummy_model.keras"
 
 

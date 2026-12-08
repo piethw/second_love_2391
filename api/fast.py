@@ -19,10 +19,10 @@ from tensorflow import keras
 # Image formats we accept. Everything else (e.g. PDF) is rejected with a clear error.
 ALLOWED_CONTENT_TYPES = {"image/jpeg", "image/png", "image/webp"}
 
-# Location of the model file. This file lives in src/second_love_2391/api/, so the
-# project root is 3 levels above it: api -> second_love_2391 -> src -> project root.
+# Location of the model file. This file lives in api/, so the project root is
+# 1 level above it: api -> project root.
 # Replace the file name once the real trained model is available.
-MODEL_PATH = Path(__file__).resolve().parents[3] / "models" / "dummy_model.keras"
+MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "dummy_model.keras"
 
 # The model returns the probability of class 1. Class names: 0 = recycle, 1 = reuse.
 # (reuse includes export, see the data cleaning notes of the team)
