@@ -1,24 +1,41 @@
 """
 Second Love API.
 
-Receives an image of a garment and prepares it for the CNN model.
+Receives an image of a garment, prepares it and asks the CNN model whether the
+garment should be reused or recycled.
+
 Resizing and rescaling are NOT done here: they are the first layers of the model,
 so training and prediction always use exactly the same preprocessing.
 """
 
 import io
+from pathlib import Path
 
 import numpy as np
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from PIL import Image, ImageOps, UnidentifiedImageError
+from tensorflow import keras
 
 # Image formats we accept. Everything else (e.g. PDF) is rejected with a clear error.
 ALLOWED_CONTENT_TYPES = {"image/jpeg", "image/png", "image/webp"}
+
+# Location of the model file. This file lives in src/second_love_2391/api/, so the
+# project root is 3 levels above it: api -> second_love_2391 -> src -> project root.
+# Replace the file name once the real trained model is available.
+MODEL_PATH = Path(__file__).resolve().parents[3] / "models" / "dummy_model.keras"
+
+# The model returns the probability of class 1. Class names: 0 = recycle, 1 = reuse.
+# (reuse includes export, see the data cleaning notes of the team)
+CLASS_NAMES = {0: "recycle", 1: "reuse"}
+THRESHOLD = 0.5
 
 app = FastAPI(
     title="Second Love API",
     description="Predicts whether a garment should be reused (1) or recycled (0).",
 )
+
+# Load the model once when the API starts, not on every request (loading is slow).
+model = keras.models.load_model(MODEL_PATH)
 
 
 def load_image_as_array(image_bytes: bytes) -> np.ndarray:
@@ -82,16 +99,14 @@ def root():
 @app.post("/predict")
 async def predict(file: UploadFile = File(...)):
     """
-    Receive an uploaded image and prepare it for the model.
-
-    Currently only returns the shape of the prepared array. The model prediction
-    will be added once a trained model is available.
+    Receive an uploaded image and predict whether it should be reused or recycled.
 
     Args:
         file: The uploaded image (JPEG, PNG or WebP).
 
     Returns:
-        The filename and the shape of the prepared array.
+        The filename, the predicted label ("reuse" or "recycle") and the
+        probability for reuse (a value between 0 and 1).
 
     Raises:
         HTTPException: 415 if the file type is not allowed,
@@ -108,7 +123,12 @@ async def predict(file: UploadFile = File(...)):
     image_bytes = await file.read()
     image_array = load_image_as_array(image_bytes)
 
+    # Ask the model: it returns one value per image, the probability of class 1 (reuse)
+    probability_reuse = float(model.predict(image_array, verbose=0)[0][0])
+    label = CLASS_NAMES[1] if probability_reuse >= THRESHOLD else CLASS_NAMES[0]
+
     return {
         "filename": file.filename,
-        "shape": list(image_array.shape),
+        "label": label,
+        "probability_reuse": round(probability_reuse, 4),
     }
