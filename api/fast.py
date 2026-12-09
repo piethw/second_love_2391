@@ -18,6 +18,8 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from PIL import Image, ImageOps, UnidentifiedImageError
 from tensorflow import keras
 from second_love_2391.preprocessing import preprocess_single_image
+from fastapi.middleware.cors import CORSMiddleware
+
 
 
 # Image formats we accept. Everything else (e.g. PDF) is rejected with a clear error.
@@ -39,6 +41,13 @@ THRESHOLD = 0.5
 app = FastAPI(
     title="Second Love API",
     description="Predicts whether a garment should be reused (1) or recycled (0).",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 # Load the model once when the API starts, not on every request (loading is slow).
