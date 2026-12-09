@@ -6,73 +6,7 @@ from second_love_2391.settings import *
 from datetime import datetime
 from pathlib import Path
 from tensorflow import keras
-from collections import Counter
 
-TRAIN_DIR = PROJECT_ROOT / 'structured_data/clothingdatasetsecondhand/train'
-TEST_DIR = PROJECT_ROOT / 'structured_data/clothingdatasetsecondhand/test'
-
-def get_dataset(directory,
-                subset,
-                validation_split=None,
-                seed=SEED,
-                image_size=IMAGE_SIZE,
-                batch_size=BATCH_SIZE,
-                label_mode="int",
-                class_names=None,
-                shuffle=True):
-    args = locals()
-    _ = args.pop('directory')
-    _ = args.pop('subset')
-    return tf.keras.utils.image_dataset_from_directory(
-        directory=directory,
-        subset=subset,
-        **args)
-
-def train_val_test_split():
-    # load train set
-    train_ds = get_dataset(
-        TRAIN_DIR,
-        'training',
-        validation_split=VAL_TRAIN_SPLIT
-    )
-
-    # load validation set
-    val_ds = get_dataset(
-        TRAIN_DIR,
-        'validation',
-        validation_split=VAL_TRAIN_SPLIT
-    )
-
-    # load test set
-    test_ds = get_dataset(
-        TEST_DIR,
-        None,
-        class_names=train_ds.class_names,
-        shuffle=False
-    )
-
-    # batch processing optimization
-    AUTOTUNE = tf.data.AUTOTUNE
-    train_ds = train_ds.prefetch(AUTOTUNE)
-    val_ds = val_ds.prefetch(AUTOTUNE)
-    test_ds = test_ds.prefetch(AUTOTUNE)
-
-    return train_ds, val_ds, test_ds
-
-def balance(dataset) -> dict:
-    info_dict = {}
-    class_counts = Counter()
-    for _, labels in dataset:
-        class_counts.update(labels.numpy().tolist())
-
-    for idx, class_name in enumerate(CLASS_NAMES):
-        info_dict[class_name] = class_counts[idx]
-
-    if len(info_dict) == 2:
-        c1, c2 = tuple(CLASS_NAMES)
-        info_dict['ratio'] = info_dict[c1] / info_dict[c2]
-
-    return info_dict
 
 def compile_model(model, optimizer="adam", learning_rate=1e-3,
                   loss="binary_crossentropy", extra_metrics=None):
@@ -137,10 +71,3 @@ def load_model(name):
     if not path.is_absolute():
         path = MODELS_DIR / path.name
     return keras.models.load_model(path)
-
-
-if __name__ == '__main__':
-    train, val, test = train_val_test_split()
-    print(balance(train))
-    print(balance(val))
-    print(balance(test))
