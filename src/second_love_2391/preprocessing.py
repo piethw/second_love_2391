@@ -1,9 +1,13 @@
 import numpy as np
 import pandas as pd
 from datasets.dataset_dict import DatasetDict
-from second_love_2391.utils import get_train_data, get_test_data
+from second_love_2391.utils import get_train_data, get_test_data, proj_root
 from PIL import Image
 from io import BytesIO
+from datetime import datetime
+from pathlib import Path
+import os
+import warnings
 
 IMAGE_SIZE = (224, 224)          # (height, width)
 IMAGE_SHAPE = (*IMAGE_SIZE, 3)   # what the model's Input expects
@@ -69,20 +73,22 @@ class DataSample():
                 Using the same random_state value guarantees that the same
                 random sample will be generated from the dataset.
         """
-        rng = np.random.default_rng(seed=random_state)
-
         if isinstance(dataset, str):
+            self.dataset_id = dataset
             if dataset == 'train':
                 dataset = get_train_data()
             elif dataset == 'test':
                 dataset = get_test_data()
+        else:
+            self.dataset_id = ''
 
         filtered = dataset.filter(
             lambda sample: sample['usage'] in [0, 1, 2, 6, 7, 8, 9]
         )
-        if size == -1:
+        if size < 0:
             self.dataset = filtered
         else:
+            rng = np.random.default_rng(seed=random_state)
             indices = rng.choice(
                         len(filtered),
                         size=size,
@@ -213,15 +219,72 @@ class DataSample():
             Modelling mode. Defaults to 'image|usage'.
 
         Returns:
-            _type_: _description_
+            tuple: X, y
         """
         if mode == 'image|usage':
             return self.get_images(), self.get_usage()
         raise ValueError(f'Unhandled mode {mode}')
 
+    def structured_data(self,
+                               root_dir='structured_data',
+                               mode='image|usage') -> None:
+        """"
+        Create structured data to train and test CNN models.
+        It forms the following structure:
+          - root_dir:
+            - train
+              - reuse
+              - recycle
+            - test
+              - reuse
+              - recycle
+
+        Args:
+        root_dir (str, Path)
+                        Root directory of structured data.
+            mode (str, optional):
+                    Modelling mode. Defaults to 'image|usage'.
+
+        Returns:
+            None
+        """
+        if mode != 'image|usage':
+            raise ValueError(f'Unhandled mode {mode}.')
+
+        def reuse_recycle(usage):
+            if usage in [0, 1, 6, 8]:
+                return 'reuse'
+            else:
+                return 'recycle'
+        def time_stamp():
+            return datetime.now().strftime("%Y%m%d_%H%M%S")
+
+        data_dir = proj_root / root_dir
+        if os.path.exists(data_dir / self.dataset_id):
+            raise ValueError(f'Directory {data_dir} already exists.'
+                             'Please set a valid directory path.')
+
+        data_dir /= self.dataset_id
+        data_dir.mkdir(parents=True, exist_ok=True)
+        (data_dir/'reuse').mkdir()
+        (data_dir/'recycle').mkdir()
+
+        for sample in self.dataset:
+            usage = reuse_recycle(sample['usage'])
+            img = sample['image']
+            file_path = data_dir / usage / sample['filename']
+            img.save(file_path)
+
+    @classmethod
+    def create_structured_data(_,
+                               root_dir='structured_data/clothingdatasetsecondhand',
+                               size=-1,
+                               test_train_ratio=0.3):
+        DataSample('train', size=size).structured_data(root_dir)
+        DataSample('test', size=int(size*test_train_ratio)).structured_data(root_dir)
+
 
 if __name__ == '__main__':
-    input = DataSample('train', size=100)
-    X, y = input.get_X_y()
-    print(X.shape)
-    print(y.shape)
+    # input = DataSample('train', size=-1)
+    # input.create_structured_data('structured_data')
+    DataSample.create_structured_data('work_data', size=100)
