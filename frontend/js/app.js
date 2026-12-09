@@ -1,5 +1,7 @@
-// Address of the deployed API (Cloud Run). Change it here if it ever moves.
+// Address of the API. Use the local one while testing, the Cloud Run one when deployed.
+// const API_URL = "http://localhost:8000";
 const API_URL = "https://second-love-api-30785738818.europe-west1.run.app";
+
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const SLOW_HINT_MS = 8000;
 
