@@ -6,16 +6,17 @@ readme = "README.md"
 authors = [
     { name = "pierre humeau", email = "pierre@thisisreup.com" }
 ]
-requires-python = ">=3.12"
+requires-python = "==3.13.16"
 dependencies = [
     "datasets>=5.2.0",
     "fastapi>=0.165.2",
     "pillow>=13.0.0",
     "python-multipart>=0.0.34",
-    "tensorflow>=2.22.0",
+    "tensorflow==2.21.0",
+    "scikit-learn==1.6.1",
     "uvicorn[standard]>=0.56.0",
     "matplotlib>=3.11.2",
-    "pandas>=3.1.2",
+    "pandas==2.3.3",
 ]
 
 [project.scripts]
@@ -30,6 +31,6 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "ipykernel>=7.4.0",
-    "pip>=26.3",
+    "ipykernel==6.17.1",
+    "pip==26.2.2",
 ]
