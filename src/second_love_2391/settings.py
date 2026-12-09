@@ -9,8 +9,8 @@ HF_DATASET_URL = os.getenv('DATA_URL', "wargoninnovation/clothingdatasetsecondha
 KAGGLE_DATA_DIR = Path("/kaggle/input/datasets/jarosawwlazo/second-love-2391/clothingdatasetsecondhand")
 TRAIN_DIR = KAGGLE_DATA_DIR / "train"
 TEST_DIR = KAGGLE_DATA_DIR / "test"
+CLASS_NAMES = ['recycle', 'reuse']
 
 BATCH_SIZE = 32
 SEED = 42
 VAL_TRAIN_SPLIT = 0.2
-
