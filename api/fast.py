@@ -25,8 +25,11 @@ ALLOWED_CONTENT_TYPES = {"image/jpeg", "image/png", "image/webp"}
 
 # Location of the model file. This file lives in api/, so the project root is
 # 1 level above it: api -> project root.
-# Replace the file name once the real trained model is available.
-MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "dummy_model.keras"
+# Trained model (B model, from the Kaggle notebook). It contains its own Rescaling layer,
+# so the API only sends resized images with values 0-255.
+
+MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "b_model.keras"
+
 
 # The model returns the probability of class 1. Class names: 0 = recycle, 1 = reuse.
 # (reuse includes export, see the data cleaning notes of the team)
