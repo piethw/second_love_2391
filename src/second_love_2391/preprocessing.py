@@ -13,26 +13,31 @@ IMAGE_SIZE = (224, 224)          # (height, width)
 IMAGE_SHAPE = (*IMAGE_SIZE, 3)   # what the model's Input expects
 
 
-def preprocess_images(images, image_size=IMAGE_SIZE) -> np.ndarray:
+def preprocess_images(images, image_size=IMAGE_SIZE, scale=False) -> np.ndarray:
     """
     Resize and normalise a list of images for the CNN.
 
     Args:
         images: list of PIL images (any size).
         image_size: target (height, width).
+        scale: should the image be scaled (normalised)? True -> yes, False -> no.
 
     Returns:
         np.ndarray: shape (n, height, width, 3), values in [-0.5, 0.5].
     """
     arrays = [
-        np.asarray(img.convert("RGB").resize((image_size[1], image_size[0])))  # PIL wants (width, height)
+        np.asarray(
+            img.convert("RGB").resize((image_size[1], image_size[0]))
+        )  # PIL wants (width, height)
         for img in images
     ]
-    X = np.stack(arrays).astype(np.float32)
-    return X / 255.0 - 0.5
+    X = np.stack(arrays).astype(np.uint8)
+    if scale:
+        return X.astype(np.float32) / 255.0 - 0.5
+    return X
 
 
-def preprocess_single_image(img, image_size=IMAGE_SIZE) -> np.ndarray:
+def preprocess_single_image(img, image_size=IMAGE_SIZE, scale=False) -> np.ndarray:
     """
     Preprocess ONE image (PIL image or raw bytes) for model.predict, e.g. in the API.
 
@@ -41,7 +46,7 @@ def preprocess_single_image(img, image_size=IMAGE_SIZE) -> np.ndarray:
     """
     if isinstance(img, (bytes, bytearray)):
         img = Image.open(BytesIO(img))
-    return preprocess_images([img], image_size)
+    return preprocess_images([img], image_size, scale)
 
 
 class DataSample():
@@ -285,6 +290,8 @@ class DataSample():
 
 
 if __name__ == '__main__':
-    # input = DataSample('train', size=-1)
+    input = DataSample('train', size=-1)
     # input.create_structured_data('structured_data')
-    DataSample.create_structured_data('work_data', size=100)
+    # DataSample.create_structured_data('work_data', size=100)
+    a = preprocess_single_image(input.dataset[0]['image'])
+    print(a.max())
