@@ -2,7 +2,6 @@
 .git
 raw_data
 notebooks
-models
 __pycache__
 *.pyc
 .env
