@@ -2,16 +2,13 @@ import numpy as np
 import pandas as pd
 from datasets.dataset_dict import DatasetDict
 from second_love_2391.utils import get_train_data, get_test_data, proj_root
+from second_love_2391.settings import *
 from PIL import Image
 from io import BytesIO
 from datetime import datetime
 from pathlib import Path
 import os
 import warnings
-
-IMAGE_SIZE = (224, 224)          # (height, width)
-IMAGE_SHAPE = (*IMAGE_SIZE, 3)   # what the model's Input expects
-
 
 def preprocess_images(images, image_size=IMAGE_SIZE) -> np.ndarray:
     """
@@ -256,8 +253,6 @@ class DataSample():
                 return 'reuse'
             else:
                 return 'recycle'
-        def time_stamp():
-            return datetime.now().strftime("%Y%m%d_%H%M%S")
 
         data_dir = proj_root / root_dir
         if os.path.exists(data_dir / self.dataset_id):

@@ -5,6 +5,7 @@ from datasets.dataset_dict import DatasetDict
 import warnings
 import numpy as np
 import shutil
+from datetime import datetime
 
 hf_dataset_url = os.getenv('DATA_URL', "wargoninnovation/clothingdatasetsecondhand")
 proj_root = Path(__file__).resolve().parents[2]
@@ -88,6 +89,9 @@ def get_test_data() -> DatasetDict:
     """
     _, test_data = get_train_test_data()
     return test_data
+
+def time_stamp(format="%Y%m%d_%H%M%S"):
+    return datetime.now().strftime(format)
 
 
 if __name__ == '__main__':
