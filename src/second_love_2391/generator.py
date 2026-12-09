@@ -7,7 +7,7 @@ from sklearn.model_selection import train_test_split
 
 class DatasetGenerator:
     def __init__(self, directory):
-        self.data_dir = Path(PROJECT_ROOT / directory)
+        self.data_dir = Path(directory)
         self.train_dir = self.data_dir / 'train'
         self.test_dir = self.data_dir / 'test'
         self.train_df = pd.read_csv(Path(self.train_dir) / 'meta.csv')
@@ -140,5 +140,5 @@ class DatasetGenerator:
                                          balanced)
 
 if __name__ == '__main__':
-    dg = DatasetGenerator('kaggle_data/clothingdatasetsecondhand')
+    dg = DatasetGenerator(PROJECT_ROOT / 'kaggle_data/clothingdatasetsecondhand')
     dg.train_val_test_split_usage()
