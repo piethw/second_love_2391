@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 from datasets.dataset_dict import DatasetDict
-from second_love_2391.utils import get_train_data, get_test_data, proj_root
+from second_love_2391.utils import get_train_data, get_test_data
 from second_love_2391.settings import *
 from PIL import Image
 from io import BytesIO
@@ -254,7 +254,7 @@ class DataSample():
             else:
                 return 'recycle'
 
-        data_dir = proj_root / root_dir
+        data_dir = PROJECT_ROOT / root_dir
         if os.path.exists(data_dir / self.dataset_id):
             raise ValueError(f'Directory {data_dir} already exists.'
                              'Please set a valid directory path.')
