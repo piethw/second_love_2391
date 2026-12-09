@@ -6,6 +6,7 @@ from PIL import Image
 from io import BytesIO
 from datetime import datetime
 from pathlib import Path
+from sklearn.model_selection import train_test_split
 import os
 import warnings
 
@@ -18,16 +19,18 @@ def preprocess_images(images, image_size=IMAGE_SIZE) -> np.ndarray:
     Resize and normalise a list of images for the CNN.
 
     Args:
-        images: list of PIL images (any size).
+        images: PIL images or numpy arrays (any size), e.g. from DataSample.get_X_y().
         image_size: target (height, width).
 
     Returns:
         np.ndarray: shape (n, height, width, 3), values in [-0.5, 0.5].
     """
-    arrays = [
-        np.asarray(img.convert("RGB").resize((image_size[1], image_size[0])))  # PIL wants (width, height)
-        for img in images
-    ]
+    arrays = []
+    for img in images:
+        if not isinstance(img, Image.Image):          # numpy array -> PIL image
+            img = Image.fromarray(np.asarray(img, dtype=np.uint8))
+        img = img.convert("RGB").resize((image_size[1], image_size[0]))  # PIL wants (width, height)
+        arrays.append(np.asarray(img))
     X = np.stack(arrays).astype(np.float32)
     return X / 255.0 - 0.5
 
@@ -43,6 +46,10 @@ def preprocess_single_image(img, image_size=IMAGE_SIZE) -> np.ndarray:
         img = Image.open(BytesIO(img))
     return preprocess_images([img], image_size)
 
+def split_train_val(X, y, val_size=0.3, random_state=42):
+    """Split into train/validation sets, keeping class proportions (stratified)."""
+    return train_test_split(X, y, test_size=val_size,
+                            stratify=y, random_state=random_state)
 
 class DataSample():
     """
