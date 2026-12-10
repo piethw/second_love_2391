@@ -3,21 +3,12 @@ from pathlib import Path
 from datasets import load_dataset, load_from_disk
 from datasets.dataset_dict import DatasetDict
 import warnings
-import numpy as np
 import shutil
+from datetime import datetime
 
-hf_dataset_url = os.getenv('DATA_URL', "wargoninnovation/clothingdatasetsecondhand")
-proj_root = Path(__file__).resolve().parents[2]
+from second_love_2391.settings import HF_DATASET_URL, PROJECT_ROOT
 
-usage = {
-    'export': 1,
-    'reuse': 1,
-    'recycle': 0,
-    'rcycle': 0
-
-}
-
-def load_data(dataset_url:str=hf_dataset_url,
+def load_data(dataset_url:str=HF_DATASET_URL,
               make_copy='auto',
               force_download=False) -> DatasetDict:
     """
@@ -34,7 +25,7 @@ def load_data(dataset_url:str=hf_dataset_url,
     Returns:
         DatasetDict: dataset
     """
-    local_data_dir = Path(proj_root) / os.getenv('DATA_DIR', 'raw_data')
+    local_data_dir = Path(PROJECT_ROOT) / os.getenv('DATA_DIR', 'raw_data')
     local_data_path = local_data_dir / dataset_url.split('/')[-1]
     print(local_data_path)
     local = False
@@ -88,6 +79,9 @@ def get_test_data() -> DatasetDict:
     """
     _, test_data = get_train_test_data()
     return test_data
+
+def time_stamp(format="%Y%m%d_%H%M%S"):
+    return datetime.now().strftime(format)
 
 
 if __name__ == '__main__':

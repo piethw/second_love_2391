@@ -1,16 +1,14 @@
 import numpy as np
 import pandas as pd
 from datasets.dataset_dict import DatasetDict
-from second_love_2391.utils import get_train_data, get_test_data, proj_root
+from second_love_2391.utils import get_train_data, get_test_data
+from second_love_2391.settings import *
 from PIL import Image
 from io import BytesIO
 from datetime import datetime
 from pathlib import Path
 import os
 import warnings
-
-IMAGE_SIZE = (224, 224)          # (height, width)
-IMAGE_SHAPE = (*IMAGE_SIZE, 3)   # what the model's Input expects
 
 
 def preprocess_images(images, image_size=IMAGE_SIZE, scale=False) -> np.ndarray:
@@ -231,8 +229,8 @@ class DataSample():
         raise ValueError(f'Unhandled mode {mode}')
 
     def structured_data(self,
-                               root_dir='structured_data',
-                               mode='image|usage') -> None:
+                        root_dir='structured_data',
+                        mode='image|usage') -> None:
         """"
         Create structured data to train and test CNN models.
         It forms the following structure:
@@ -261,10 +259,8 @@ class DataSample():
                 return 'reuse'
             else:
                 return 'recycle'
-        def time_stamp():
-            return datetime.now().strftime("%Y%m%d_%H%M%S")
 
-        data_dir = proj_root / root_dir
+        data_dir = PROJECT_ROOT / root_dir
         if os.path.exists(data_dir / self.dataset_id):
             raise ValueError(f'Directory {data_dir} already exists.'
                              'Please set a valid directory path.')
@@ -288,10 +284,38 @@ class DataSample():
         DataSample('train', size=size).structured_data(root_dir)
         DataSample('test', size=int(size*test_train_ratio)).structured_data(root_dir)
 
+    def kaggle_data(self,
+                    root_dir='kaggle_database'):
+        data_dir = PROJECT_ROOT / root_dir
+        if os.path.exists(data_dir / self.dataset_id):
+            raise ValueError(f'Directory {data_dir} already exists.'
+                                'Please set a valid directory path.')
+
+        data_dir /= self.dataset_id
+        data_dir.mkdir(parents=True, exist_ok=True)
+        (data_dir/'images').mkdir()
+
+        file_paths = []
+        for idx, sample in enumerate(self.dataset):
+            img = sample['image']
+            rel_path = f'images/{Path(sample['filename']).stem}__{idx}.jpeg'
+            file_path = data_dir / rel_path
+            file_paths.append(rel_path)
+            img.save(file_path)
+
+        df = self.dataset.remove_columns(['image']).to_pandas()
+        df['file_path'] = file_paths
+        df.to_csv(f'{data_dir}/meta.csv')
+
+    @classmethod
+    def create_kaggle_data(_,
+                           root_dir='kaggle_data/clothingdatasetsecondhand',
+                           size=-1,
+                           test_train_ratio=0.3):
+        DataSample('train', size=size).kaggle_data(root_dir)
+        DataSample('test', size=int(size*test_train_ratio)).kaggle_data(root_dir)
+
 
 if __name__ == '__main__':
-    input = DataSample('train', size=-1)
-    # input.create_structured_data('structured_data')
-    # DataSample.create_structured_data('work_data', size=100)
-    a = preprocess_single_image(input.dataset[0]['image'])
-    print(a.max())
+    input = DataSample('train', size=10)
+    DataSample('test', 10).kaggle_data('kaggle_data/clothingdatasetsecondhand')
