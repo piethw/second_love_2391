@@ -3,7 +3,37 @@ import tensorflow as tf
 from collections import Counter
 
 class ReuseRecycleDataset:
+    """
+    Build TensorFlow image datasets for reuse-versus-recycle classification.
+
+    The class reads images from a directory structure and creates training,
+    validation, and test datasets. It supports both the standard directory
+    loader and a balanced workflow that undersamples the two classes to the
+    same number of examples.
+
+    Parameters
+    ----------
+    directory : str or pathlib.Path
+        Root directory containing the ``train`` and ``test`` subdirectories.
+        For the balanced workflow, each split is expected to contain separate
+        ``reuse`` and ``recycle`` directories.
+
+    Attributes
+    ----------
+    directory : pathlib.Path
+        Root directory of the image dataset.
+    """
+
     def __init__(self, directory):
+        """
+        Initialise the dataset helper.
+
+        Parameters
+        ----------
+        directory : str or pathlib.Path
+            Root directory containing the training and test image folders.
+        """
+
         self.directory = Path(directory)
 
     def get_dataset(self,
@@ -17,6 +47,48 @@ class ReuseRecycleDataset:
                     class_names=None,
                     shuffle=True,
                     labels='inferred'):
+        """
+        Load an image dataset from a directory.
+
+        This method wraps ``tf.keras.utils.image_dataset_from_directory`` and
+        forwards its configuration arguments. The ``directory`` and ``subset``
+        parameters are supplied separately; all remaining local arguments are
+        passed to the TensorFlow loader.
+
+        Parameters
+        ----------
+        directory : str or pathlib.Path
+            Directory containing images, optionally organised in class folders.
+        subset : {'training', 'validation', None}
+            Dataset subset to load. ``'training'`` and ``'validation'`` are used
+            with ``validation_split``; ``None`` loads the complete directory.
+        validation_split : float or None, default=None
+            Fraction of images reserved for validation.
+        seed : int, default=SEED
+            Random seed used for shuffling and splitting.
+        image_size : tuple of int, default=IMAGE_SIZE
+            Target image dimensions as ``(height, width)``.
+        batch_size : int, default=BATCH_SIZE
+            Number of images per batch.
+        label_mode : str or None, default='int'
+            Format of labels returned by the loader.
+        class_names : list of str or None, default=None
+            Explicit class names and their label order. If ``None``, names are
+            inferred from subdirectory names when labels are inferred.
+        shuffle : bool, default=True
+            Whether to shuffle the images.
+        labels : {'inferred', None} or array-like, default='inferred'
+            Label source. Use ``None`` when loading images from a single-class
+            directory and assigning labels separately.
+
+        Returns
+        -------
+        tf.data.Dataset
+            Dataset yielding batches of images and, when labels are enabled,
+            their corresponding labels. The returned dataset also exposes
+            metadata such as ``file_paths`` and ``class_names``.
+        """
+
         args = locals()
         _ = args.pop('self')
         _ = args.pop('directory')
@@ -28,6 +100,27 @@ class ReuseRecycleDataset:
             **args)
 
     def get_n_samples(self, dataset, label):
+        """
+        Assign a constant class label to every image in a dataset.
+
+        The input dataset is unbatched, mapped so that each image is paired
+        with the supplied label, and returned without batching. The number of
+        source images is obtained from the dataset's ``file_paths`` metadata.
+
+        Parameters
+        ----------
+        dataset : tf.data.Dataset
+            Image dataset created by ``get_dataset`` with ``labels=None``.
+        label : int
+            Integer class label to assign to every image.
+
+        Returns
+        -------
+        tuple of (tf.data.Dataset, int)
+            The unbatched dataset yielding ``(image, label)`` pairs and the
+            number of images in the original dataset.
+        """
+
         n_samples = len(dataset.file_paths)
         ds = dataset.unbatch()
         ds = ds.map(
@@ -38,6 +131,21 @@ class ReuseRecycleDataset:
         return ds, n_samples
 
     def train_val_test_split(self):
+        """
+        Create the standard training, validation, and test datasets.
+
+        The training directory is split into training and validation subsets
+        using ``VAL_TRAIN_SPLIT``. The test directory is loaded separately,
+        using the class-name ordering inferred from the training directory.
+        All three datasets are prefetched using ``tf.data.AUTOTUNE``.
+
+        Returns
+        -------
+        tuple of tf.data.Dataset
+            ``(train_ds, val_ds, test_ds)`` containing batched image-label
+            pairs. Class distribution is not explicitly balanced.
+        """
+
         # load train set
         train_ds = self.get_dataset(
             self.directory / 'train',
@@ -69,6 +177,26 @@ class ReuseRecycleDataset:
         return train_ds, val_ds, test_ds
 
     def train_val_test_balanced_split(self):
+        """
+        Create balanced training, validation, and test datasets.
+
+        Reuse and recycle images are loaded separately from their respective
+        class directories. Each image dataset is assigned its class label
+        (reuse = 1, recycle = 0). For each split, the number of examples drawn
+        from each class is limited to the size of the smaller class, producing
+        equal class counts. The resulting datasets are batched and prefetched.
+
+        Training examples are shuffled before undersampling and the combined
+        training dataset is shuffled again. Validation and test examples are
+        not shuffled.
+
+        Returns
+        -------
+        tuple of tf.data.Dataset
+            ``(train_ds, val_ds, test_ds)`` containing balanced batches of
+            ``(image, label)`` pairs.
+        """
+
         # reuse
         reuse_train = self.get_dataset(
             self.directory / 'train/reuse/',
@@ -154,6 +282,27 @@ class ReuseRecycleDataset:
         return train_ds, val_ds, test_ds
 
     def get_info(self, dataset) -> dict:
+        """
+        Count the number of examples belonging to each configured class.
+
+        Iterates over the dataset and counts the integer labels in its batches.
+        The resulting dictionary uses the class names defined by ``CLASS_NAMES``.
+        If exactly two classes are configured, it also includes their count
+        ratio, calculated as the count of the first class divided by the count
+        of the second class.
+
+        Parameters
+        ----------
+        dataset : tf.data.Dataset
+            Dataset yielding batches of ``(images, labels)``.
+
+        Returns
+        -------
+        dict
+            Mapping from each class name to its sample count. For a two-class
+            configuration, the dictionary additionally contains ``'ratio'``.
+        """
+
         info_dict = {}
         class_counts = Counter()
         for _, labels in dataset:
