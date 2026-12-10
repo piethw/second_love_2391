@@ -112,27 +112,31 @@ class DatasetGenerator:
         return train_ds, val_ds, test_ds
 
     def train_val_test_split_usage(self,
-                                   val_train_split=VAL_TRAIN_SPLIT,
-                                   balanced=False):
-        usage = {
-            (0, 'Export'): 'reuse',
-            (1, 'Reuse'): 'reuse',
-            (2, 'Recycle'): 'recycle',
-            (3, 'Energy recovery'): 'recycle',
-            (4, 'Remake'): 'recycle',
-            (5, 'Repair'): 'recycle',
-            (6, 'export'): 'reuse',
-            (7, 'recycle'): 'recycle',
-            (8, 'reuse'): 'reuse',
-            (9, 'Rcycle'): 'recycle'
-        }
-        c_map = {k[0]: v for k, v in usage.items()}
+                                   usage_map:(dict, str)='auto',
+                                   val_train_split:float=VAL_TRAIN_SPLIT,
+                                   balanced:bool=False):
+        if isinstance(usage_map, str) and usage_map == 'auto':
+            usage_map = {
+                (0, 'Export'): 'drop',
+                (1, 'Reuse'): 'reuse',
+                (2, 'Recycle'): 'recycle',
+                (3, 'Energy recovery'): 'drop',
+                (4, 'Remake'): 'drop',
+                (5, 'Repair'): 'drop',
+                (6, 'export'): 'drop',
+                (7, 'recycle'): 'recycle',
+                (8, 'reuse'): 'reuse',
+                (9, 'Rcycle'): 'recycle'
+            }
+        active = [k[0] for k,v in usage_map.items() if v != 'drop']
+        c_map = {k[0]: v for k, v in usage_map.items()}
+
         train_df = self.train_df[['file_path', 'usage']]
-        train_df = train_df[train_df['usage'].isin([0,1,2,6,7,8,9])]
+        train_df = train_df[train_df['usage'].isin(active)]
         train_df['usage'] = train_df['usage'].map(c_map)
 
         test_df = self.test_df[['file_path', 'usage']]
-        test_df = test_df[test_df['usage'].isin([0,1,2,6,7,8,9])]
+        test_df = test_df[test_df['usage'].isin(active)]
         test_df['usage'] = test_df['usage'].map(c_map)
 
         return self.train_val_test_split(train_df, test_df,
@@ -141,4 +145,4 @@ class DatasetGenerator:
 
 if __name__ == '__main__':
     dg = DatasetGenerator(PROJECT_ROOT / 'kaggle_data/clothingdatasetsecondhand')
-    dg.train_val_test_split_usage()
+    dg.train_val_test_split_usage(balanced=True)
