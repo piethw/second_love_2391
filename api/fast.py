@@ -19,6 +19,9 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from PIL import Image, ImageOps, UnidentifiedImageError
 from tensorflow import keras
 from second_love_2391.preprocessing import preprocess_single_image
+import joblib
+from second_love_2391.tabular.answers import NOT_SURE
+from second_love_2391.tabular.answers_model import MODEL_PATH as ANSWERS_MODEL_PATH, predict_answers
 from fastapi.middleware.cors import CORSMiddleware
 
 
@@ -32,6 +35,7 @@ ALLOWED_CONTENT_TYPES = {"image/jpeg", "image/png", "image/webp"}
 # so the API only sends resized images with values 0-255.
 
 MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "effnet_b0_export_excluded.keras"
+
 
 
 
@@ -66,6 +70,10 @@ app.add_middleware(
 
 # Load the model once when the API starts, not on every request (loading is slow).
 model = keras.models.load_model(MODEL_PATH)
+# Load the answers model (3 questions) once at startup.
+# If the file is missing, the API still works with the CNN only.
+answers_model = joblib.load(ANSWERS_MODEL_PATH) if ANSWERS_MODEL_PATH.exists() else None
+
 
 
 def decode_image(image_bytes: bytes) -> Image.Image:
@@ -162,12 +170,29 @@ async def predict(
     probability_reuse = float(model.predict(image_array, verbose=0)[0][0])
     label = CLASS_NAMES[1] if probability_reuse >= THRESHOLD else CLASS_NAMES[0]
 
-    # True if the user answered at least one question
-    answers_used = any(a is not None for a in (condition, pilling, stains))
+        # True if the user answered at least one question
+    answered = any(a is not None for a in (condition, pilling, stains))
+
+    # Result from the 3 answers. Skipped questions count as "not_sure".
+    # It stays None if no question was answered or the model file is missing.
+    answers_probability_reuse = None
+    if answered and answers_model is not None:
+        result = predict_answers(
+            answers_model,
+            condition or NOT_SURE,
+            pilling or NOT_SURE,
+            stains or NOT_SURE,
+        )
+        answers_probability_reuse = result["probability_reuse"]
+
+    # True only if the answers were really taken into account
+    answers_used = answers_probability_reuse is not None
+
 
     return {
         "filename": file.filename,
         "label": label,
         "probability_reuse": round(probability_reuse, 4),
         "answers_used": answers_used,
+        "answers_probability_reuse": answers_probability_reuse,
     }
