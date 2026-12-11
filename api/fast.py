@@ -13,8 +13,9 @@ training code.
 
 import io
 from pathlib import Path
+from typing import Literal, Optional
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from PIL import Image, ImageOps, UnidentifiedImageError
 from tensorflow import keras
 from second_love_2391.preprocessing import preprocess_single_image
@@ -39,6 +40,13 @@ MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "effnet_b0_final.k
 # (reuse includes export, see the data cleaning notes of the team)
 CLASS_NAMES = {0: "recycle", 1: "reuse"}
 THRESHOLD = 0.5
+
+# Allowed answers for the 3 optional questions (the website sends exactly these values).
+# FastAPI rejects any other value automatically with error 422.
+Condition = Literal["good", "fair", "poor", "not_sure"]
+Pilling = Literal["none", "a_little", "a_lot", "not_sure"]
+Stains = Literal["none", "minor", "major", "not_sure"]
+
 
 app = FastAPI(
     title="Second Love API",
@@ -111,12 +119,20 @@ def root():
 
 
 @app.post("/predict")
-async def predict(file: UploadFile = File(...)):
+async def predict(
+    file: UploadFile = File(...),
+    condition: Optional[Condition] = Form(None),
+    pilling: Optional[Pilling] = Form(None),
+    stains: Optional[Stains] = Form(None),
+):
     """
     Receive an uploaded image and predict whether it should be reused or recycled.
 
     Args:
         file: The uploaded image (JPEG, PNG or WebP).
+        condition: Optional overall condition (good, fair, poor, not_sure).
+        pilling: Optional pilling level (none, a_little, a_lot, not_sure).
+        stains: Optional stains level (none, minor, major, not_sure).
 
     Returns:
         The filename, the predicted label ("reuse" or "recycle") and the
@@ -145,8 +161,12 @@ async def predict(file: UploadFile = File(...)):
     probability_reuse = float(model.predict(image_array, verbose=0)[0][0])
     label = CLASS_NAMES[1] if probability_reuse >= THRESHOLD else CLASS_NAMES[0]
 
+    # True if the user answered at least one question
+    answers_used = any(a is not None for a in (condition, pilling, stains))
+
     return {
         "filename": file.filename,
         "label": label,
         "probability_reuse": round(probability_reuse, 4),
+        "answers_used": answers_used,
     }
