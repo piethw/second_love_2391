@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+import datasets
 from datasets.dataset_dict import DatasetDict
 from second_love_2391.utils import get_train_data, get_test_data
 from second_love_2391.settings import *
@@ -392,6 +393,11 @@ class DataSample():
             img.save(file_path)
 
         df = self.dataset.remove_columns(['image']).to_pandas()
+
+        for col in df.columns:
+            if isinstance(self.dataset.features[col], datasets.features.features.ClassLabel):
+                df[col] = df[col].map({i: cls for i, cls in enumerate(self.dataset.features[col].names)})
+
         df['file_path'] = file_paths
         df.to_csv(f'{data_dir}/meta.csv')
 
