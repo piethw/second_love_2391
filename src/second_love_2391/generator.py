@@ -343,8 +343,8 @@ class DatasetGenerator:
                 (8, 'reuse'): 'reuse',
                 (9, 'Rcycle'): 'recycle'
             }
-        active = [k[0] for k,v in usage_map.items() if v != 'drop']
-        c_map = {k[0]: v for k, v in usage_map.items()}
+        active = [k[1] for k,v in usage_map.items() if v != 'drop']
+        c_map = {k[1]: v for k, v in usage_map.items()}
 
         train_df = self.train_df[['file_path', 'usage']]
         train_df = train_df[train_df['usage'].isin(active)]
@@ -360,4 +360,5 @@ class DatasetGenerator:
 
 if __name__ == '__main__':
     dg = DatasetGenerator(PROJECT_ROOT / 'kaggle_data/clothingdatasetsecondhand')
-    dg.train_val_test_split_usage(balanced=True)
+    train_ds, _, _ = dg.train_val_test_split_usage(balanced=True)
+    print(train_ds.class_indices)
