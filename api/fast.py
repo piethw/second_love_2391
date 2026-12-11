@@ -30,7 +30,9 @@ ALLOWED_CONTENT_TYPES = {"image/jpeg", "image/png", "image/webp"}
 # Trained model (B model, from the Kaggle notebook). It contains its own Rescaling layer,
 # so the API only sends resized images with values 0-255.
 
-MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "b_model.keras"
+MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "effnet_b0_final.keras"
+
+
 
 
 # The model returns the probability of class 1. Class names: 0 = recycle, 1 = reuse.
@@ -45,7 +47,10 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[
+        "https://secondlove.clothes-check.workers.dev",
+        "http://localhost:5500",
+    ],
     allow_methods=["*"],
     allow_headers=["*"],
 )
