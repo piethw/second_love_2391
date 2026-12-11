@@ -30,7 +30,8 @@ ALLOWED_CONTENT_TYPES = {"image/jpeg", "image/png", "image/webp"}
 # Trained model (B model, from the Kaggle notebook). It contains its own Rescaling layer,
 # so the API only sends resized images with values 0-255.
 
-MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "effnet_b0_final.keras"
+MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "effnet_b0_export_excluded.keras"
+
 
 
 
