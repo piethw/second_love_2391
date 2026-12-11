@@ -13,6 +13,7 @@ dependencies = [
     "pillow>=13.0.0",
     "python-multipart>=0.0.34",
     "tensorflow==2.21.0",
+    "keras==3.13.2",
     "scikit-learn==1.6.1",
     "uvicorn[standard]>=0.56.0",
     "matplotlib>=3.11.2",

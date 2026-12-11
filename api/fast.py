@@ -18,6 +18,8 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from PIL import Image, ImageOps, UnidentifiedImageError
 from tensorflow import keras
 from second_love_2391.preprocessing import preprocess_single_image
+from fastapi.middleware.cors import CORSMiddleware
+
 
 
 # Image formats we accept. Everything else (e.g. PDF) is rejected with a clear error.
@@ -25,8 +27,14 @@ ALLOWED_CONTENT_TYPES = {"image/jpeg", "image/png", "image/webp"}
 
 # Location of the model file. This file lives in api/, so the project root is
 # 1 level above it: api -> project root.
-# Replace the file name once the real trained model is available.
-MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "dummy_model.keras"
+# Trained model (B model, from the Kaggle notebook). It contains its own Rescaling layer,
+# so the API only sends resized images with values 0-255.
+
+MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "effnet_b0_export_excluded.keras"
+
+
+
+
 
 # The model returns the probability of class 1. Class names: 0 = recycle, 1 = reuse.
 # (reuse includes export, see the data cleaning notes of the team)
@@ -36,6 +44,16 @@ THRESHOLD = 0.5
 app = FastAPI(
     title="Second Love API",
     description="Predicts whether a garment should be reused (1) or recycled (0).",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "https://secondlove.clothes-check.workers.dev",
+        "http://localhost:5500",
+    ],
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 # Load the model once when the API starts, not on every request (loading is slow).
