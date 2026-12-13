@@ -117,6 +117,43 @@
     </section>
     </div>
 
+    <!-- Optional step: remove the background with one click. The cutout (garment on black) is what the model analyses.
+         Shown after the photo check, before the questions. -->
+    <section id="cutout" class="card hidden" aria-labelledby="cutout-title">
+      <!-- A garment on a hanger on a checkerboard (the sign for "no background"), like the clothes rail of the questions.
+           The small sparkle ties it to the button. Purely visual, hidden from screen readers. -->
+      <div class="cutout-art" aria-hidden="true">
+        <svg viewBox="0 0 80 120" width="70" height="105">
+          <path class="hanger" d="M40 11 12 27h56z M40 11V9a4 4 0 1 0-4-4"/>
+          <path class="cloth" d="M27 28l13 8 13-8 15 18-4 14-8-6v70H24V54l-8 6-4-14z"/>
+        </svg>
+        <span class="cutout-spark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg></span>
+      </div>
+      <h2 id="cutout-title" tabindex="-1">Remove the background</h2>
+      <p class="cutout-hint">Our model learned from garments without a background, so it works better without one. You can also skip this step.</p>
+
+      <!-- The photo, and the preview from the API exactly on top of it (the background is see-through) -->
+      <div class="board" id="board">
+        <img id="board-photo" alt="Your garment photo">
+        <img id="board-result" class="board-result hidden" alt="Preview: your garment with the background removed">
+      </div>
+      <p id="cutout-status" class="cutout-status" aria-live="polite"></p>
+
+      <!-- One main button: first "remove", then "use this photo" -->
+      <div class="actions">
+        <button type="button" id="cutout-remove" class="btn block">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>
+          <span id="cutout-remove-label">Remove background</span>
+        </button>
+        <button type="button" id="cutout-use" class="btn block hidden">Use this photo</button>
+      </div>
+      <div class="cutout-links">
+        <button type="button" id="cutout-original" class="q-skip hidden">Show the original photo</button>
+        <button type="button" id="cutout-back" class="q-skip">Back to the photo</button>
+        <button type="button" id="cutout-skip" class="q-skip">Skip this step</button>
+      </div>
+    </section>
+
     <!-- Optional questions: shown after the photo preview, before the analysis -->
     <section id="questions" class="card hidden" aria-labelledby="q-title">
       <h2 id="q-title">A few quick questions</h2>

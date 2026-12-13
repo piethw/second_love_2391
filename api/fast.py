@@ -23,6 +23,10 @@ import joblib
 from second_love_2391.tabular.answers import NOT_SURE
 from second_love_2391.tabular.answers_model import MODEL_PATH as ANSWERS_MODEL_PATH, predict_answers
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.concurrency import run_in_threadpool
+from fastapi import Response
+from second_love_2391.cutout import CutoutError, cut_out
+
 
 
 
@@ -234,3 +238,40 @@ async def gate(file: UploadFile = File(...)):
         "probability_clothing": round(probability, 4),
         "checked": True,
     }
+
+
+
+@app.post("/cutout")
+async def cutout(
+    file: UploadFile = File(...),
+    crop: bool = Form(True),
+    transparent: bool = Form(False),
+):
+    """
+    Cut the garment out of the photo (the garment is found automatically).
+
+    Args:
+        file: The uploaded photo (JPEG, PNG or WebP).
+        crop: True (default) = the final image: the garment on a black background, cut to
+            the garment and square (the models were trained with black backgrounds).
+            False = a preview in the same frame as the photo.
+        transparent: Only for the preview (crop=False). True = the background is see-through
+            (PNG with an alpha channel, the page shows a checkerboard behind it), False (default) = black.
+
+    Returns:
+        A PNG image.
+
+    Raises:
+        HTTPException: 415 if the file type is not allowed, 400 if the photo cannot be read,
+            422 if no garment was found.
+    """
+    image = await read_upload_image(file)
+    try:
+        # GrabCut takes a moment: run it in a worker thread, so the API can answer other requests meanwhile
+        result = await run_in_threadpool(cut_out, image, crop=crop, transparent=transparent)
+    except CutoutError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+    buffer = io.BytesIO()
+    result.save(buffer, format="PNG")
+    return Response(content=buffer.getvalue(), media_type="image/png")

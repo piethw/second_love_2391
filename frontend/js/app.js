@@ -1,6 +1,10 @@
-// Address of the API. Use the local one while testing, the Cloud Run one when deployed.
-//const API_URL = "http://localhost:8000";
-const API_URL = "https://second-love-api-30785738818.europe-west1.run.app";
+// Address of the API. The page chooses it by itself: the local API when the page is opened on this
+// computer (localhost), the Cloud Run API everywhere else. So nothing has to be changed before a commit.
+const IS_LOCAL = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+const API_URL = IS_LOCAL
+  ? "http://localhost:8000"
+  : "https://second-love-api-30785738818.europe-west1.run.app";
+
 
 
 // Image types the API accepts (the same list as ALLOWED_CONTENT_TYPES in api/fast.py)
@@ -92,6 +96,8 @@ function resetAll() {
   gateToken += 1;                 // ignore a gatekeeper answer that is still on its way
   clearGateDoubt();
   resetQuestions();
+  resetCutout();
+  cutoutCard.classList.add("hidden");
   questions.classList.add("hidden");
   result.classList.add("hidden");
   loading.classList.add("hidden");
@@ -115,7 +121,7 @@ async function analyse() {
   slowTimer = setTimeout(() => slowHint.classList.remove("hidden"), SLOW_HINT_MS);
 
   const formData = new FormData();
-  formData.append("file", selectedFile);
+  formData.append("file", cutoutFile || selectedFile);   // the cutout, or the original photo if the step was skipped
   // Only answers the person really gave are sent ("not sure" counts as no answer)
   QUESTIONS.forEach((q) => {
     const value = answers[q.key];
@@ -259,7 +265,7 @@ function clearGateDoubt() {
  */
 async function onContinue() {
   if (gateDoubt) {          // second click, the person wants to go on anyway
-    showQuestions();
+    startCutout();
     return;
   }
   continueBtn.disabled = true;
@@ -268,7 +274,7 @@ async function onContinue() {
   continueBtn.disabled = false;
   if (gateDoubt) return;    // showGateDoubt has shown the hint and changed the buttons
   continueBtn.textContent = "Continue";
-  showQuestions();
+  startCutout();
 }
 
 // ---------- Optional questions ----------
@@ -499,7 +505,7 @@ qNext.addEventListener("click", () => {
 qBack.addEventListener("click", () => {
   if (qState.fromSummary) { go(3, false, true); return; }
   if (qState.step === 3) { go(2, false, true); return; }
-  if (qState.step === 0) { backToPhoto(); return; }
+  if (qState.step === 0) { backFromQuestions(); return; }
   go(qState.step - 1, false, true);
 });
 
@@ -514,6 +520,219 @@ qSkip.addEventListener("click", () => {
 
 // Start state of the questions card (hidden until the person presses Continue)
 go(0, false, false);
+
+// ---------- Optional step: remove the background with one click ----------
+// The person clicks "Click to remove background". The photo is sent to the API (POST /cutout), which finds
+// the garment on its own and returns a preview with a see-through background. The board shows it on a
+// checkerboard, as in Canva. "Use this photo" asks for the final image (the garment on a black background,
+// cut to the garment, because that is what the models were trained with) and uses it for the analysis
+// instead of the original photo. The gatekeeper has already looked at the original photo.
+
+// Elements of the step
+const cutoutCard = $("cutout");
+const boardEl = $("board");
+const boardPhoto = $("board-photo");
+const boardResult = $("board-result");
+const cutoutStatus = $("cutout-status");
+const cutoutRemove = $("cutout-remove");
+const cutoutRemoveLabel = $("cutout-remove-label");     // the text of the button (the sparkle icon stays)
+const cutoutUse = $("cutout-use");
+const cutoutOriginal = $("cutout-original");
+
+// State of the step
+let cutoutRequest = null;     // AbortController of the request that is running
+let previewUrl = null;        // address of the preview image (a blob), so it can be released
+let cutoutSlowTimer = null;         // shows a hint when the first request takes long (the server wakes up)
+let cutoutFile = null;        // the final cutout for the analysis (null = use the original photo)
+let cutoutMissing = false;    // true if the API has no /cutout (an older version): the step is skipped
+
+/** Show a short status text under the photo. */
+function setCutoutStatus(text) {
+  cutoutStatus.textContent = text;
+}
+
+/**
+ * Show the right buttons: before the cutout "Click to remove background", afterwards "Use this photo"
+ * (and a link to go back to the original photo).
+ * @param {boolean} done - true if the preview of the cutout is shown
+ */
+function showCutoutButtons(done) {
+  cutoutRemove.classList.toggle("hidden", done);
+  cutoutUse.classList.toggle("hidden", !done);
+  cutoutOriginal.classList.toggle("hidden", !done);
+}
+
+/**
+ * Ask the API for a cutout.
+ * @param {boolean} crop - true = the final image (cut to the garment, black background, square),
+ *     false = a preview in the same frame as the photo, with a see-through background
+ * @param {AbortSignal} [signal] - lets "back" or "skip" cancel the request
+ * @returns {Promise<Blob>} the PNG image
+ */
+async function fetchCutout(crop, signal) {
+  const formData = new FormData();
+  formData.append("file", selectedFile);
+  formData.append("crop", crop ? "true" : "false");
+  formData.append("transparent", crop ? "false" : "true");
+  const response = await fetch(`${API_URL}/cutout`, { method: "POST", body: formData, signal });
+  if (response.status === 404) {                           // an older API without /cutout
+    const error = new Error("The API has no cutout.");
+    error.code = "missing";
+    throw error;
+  }
+  if (response.status === 422) {                           // no garment found
+    const error = new Error("No garment was found.");
+    error.code = "garment";
+    throw error;
+  }
+  if (!response.ok) throw new Error("The server had a problem.");
+  return response.blob();
+}
+
+/** Show the preview image on top of the photo (or remove it when there is none). */
+function showPreview(blob) {
+  if (previewUrl) {
+    URL.revokeObjectURL(previewUrl);
+    previewUrl = null;
+  }
+  boardEl.classList.toggle("has-preview", Boolean(blob));   // the checkerboard shows behind the garment
+  if (!blob) {
+    boardResult.classList.add("hidden");
+    boardResult.removeAttribute("src");
+    return;
+  }
+  previewUrl = URL.createObjectURL(blob);
+  boardResult.src = previewUrl;
+  boardResult.classList.remove("hidden");
+}
+
+/** Stop a running request and the "this takes long" hint, and give the buttons their normal look back. */
+function stopCutoutWork() {
+  clearTimeout(cutoutSlowTimer);
+  if (cutoutRequest) cutoutRequest.abort();
+  cutoutRequest = null;
+  boardEl.classList.remove("working");
+  cutoutRemove.removeAttribute("aria-busy");
+  cutoutRemoveLabel.textContent = "Remove background";
+  cutoutUse.removeAttribute("aria-busy");
+}
+
+/** "Click to remove background": ask the API for the preview and show it on the checkerboard. */
+async function removeBackground() {
+  if (cutoutRemove.getAttribute("aria-busy") === "true") return;   // a request is already running
+  stopCutoutWork();
+  const controller = new AbortController();
+  cutoutRequest = controller;
+  cutoutRemove.setAttribute("aria-busy", "true");          // busy, but keeps its normal colours (readable text)
+  cutoutRemoveLabel.textContent = "Removing the background...";
+  boardEl.classList.add("working");
+  setCutoutStatus("");
+  // The first request after a break can take up to a minute (the server wakes up): say so
+  cutoutSlowTimer = setTimeout(() => setCutoutStatus("This can take a moment the first time. Thank you for waiting."), 6000);
+  try {
+    const blob = await fetchCutout(false, controller.signal);
+    showPreview(blob);
+    showCutoutButtons(true);
+    setCutoutStatus("Looks good? Then use this photo.");
+  } catch (error) {
+    if (error.name === "AbortError") return;               // cancelled by "back" or "skip"
+    handleCutoutError(error);
+  } finally {
+    if (cutoutRequest === controller) stopCutoutWork();
+  }
+}
+
+/** Show a friendly message for a problem with the cutout. */
+function handleCutoutError(error) {
+  if (error.code === "missing") {                          // an older API: go on without this step
+    cutoutMissing = true;
+    leaveCutout(null);
+  } else if (error.code === "garment") {
+    setCutoutStatus("We could not find the garment in this photo. You can skip this step.");
+  } else if (error instanceof TypeError) {
+    setCutoutStatus("Could not reach the service. Please check your connection.");
+  } else {
+    setCutoutStatus("The background could not be removed. You can try again or skip this step.");
+  }
+}
+
+/** Back to the original photo: remove the preview, the person can click again. */
+function showOriginal() {
+  stopCutoutWork();
+  showPreview(null);
+  showCutoutButtons(false);
+  setCutoutStatus("");
+}
+
+/** Forget everything about this step (used when the whole page starts again). */
+function resetCutout() {
+  showOriginal();
+  cutoutFile = null;
+  boardPhoto.removeAttribute("src");
+}
+
+/** Show this step (called after the photo check). If the API has no /cutout, go straight on. */
+function startCutout() {
+  if (cutoutMissing) {
+    showQuestions();
+    return;
+  }
+  uploadCard.classList.add("hidden");
+  cutoutCard.classList.remove("hidden");
+  if (boardPhoto.getAttribute("src") !== preview.src) {    // a new photo: start with a clean board
+    showOriginal();
+    cutoutFile = null;
+    boardPhoto.src = preview.src;
+  }
+  cutoutCard.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+  $("cutout-title").focus({ preventScroll: true });
+}
+
+/**
+ * Leave this step and go on to the questions.
+ * @param {File|null} file - the cutout for the analysis, or null to use the original photo
+ */
+function leaveCutout(file) {
+  stopCutoutWork();
+  cutoutFile = file;
+  cutoutCard.classList.add("hidden");
+  showQuestions();
+}
+
+/** Back from the first question: show this step again (with the preview, if there was one). */
+function backFromQuestions() {
+  questions.classList.add("hidden");
+  if (cutoutMissing) uploadCard.classList.remove("hidden");
+  else startCutout();
+}
+
+/** "Use this photo": ask the API for the final image (black background) and go on with it. */
+async function useCutout() {
+  if (cutoutUse.getAttribute("aria-busy") === "true") return;      // already running
+  stopCutoutWork();
+  cutoutUse.setAttribute("aria-busy", "true");
+  setCutoutStatus("Preparing your garment...");
+  try {
+    const blob = await fetchCutout(true);
+    leaveCutout(new File([blob], "cutout.png", { type: "image/png" }));
+  } catch (error) {
+    handleCutoutError(error);
+  } finally {
+    cutoutUse.removeAttribute("aria-busy");
+  }
+}
+
+cutoutRemove.addEventListener("click", removeBackground);
+cutoutUse.addEventListener("click", useCutout);
+cutoutOriginal.addEventListener("click", showOriginal);
+
+// Go back to the photo, or skip the step (the original photo is used then)
+$("cutout-back").addEventListener("click", () => {
+  stopCutoutWork();
+  cutoutCard.classList.add("hidden");
+  backToPhoto();
+});
+$("cutout-skip").addEventListener("click", () => leaveCutout(null));
 
 // ---------- Clothes rail ----------
 // Clone the garment set so the rail never shows a gap, even on wide screens.
