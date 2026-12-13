@@ -572,11 +572,8 @@ class DatasetGenerator:
     def damage_filter(self, df):
         df = df[df["usage"].isin(["reuse", "recycle"])].copy()
 
-        # Convert target to binary classification
-        df["usage"] = df["usage"].map({"reuse": 1, "recycle": 0})
-
         # Keep all reuse garments
-        reuse_mask = df["usage"] == 1
+        reuse_mask = df["usage"] == 'reuse'
 
         # Decode filenames
         decoded = df.loc[~reuse_mask, "filename"].apply(self.decode_filename)
@@ -596,7 +593,7 @@ class DatasetGenerator:
             | damage.isna().all(axis=1)
         )
 
-        recycle_mask = df["usage"] == 0
+        recycle_mask = df["usage"] == 'recycle'
         recycle_indices = df.index[recycle_mask][keep_recycle]
 
         return df.loc[reuse_mask | df.index.isin(recycle_indices)].reset_index(drop=True)
@@ -608,4 +605,4 @@ if __name__ == '__main__':
     # print(train_ds.class_indices)
     # dg.garment_train_val_test_split(generate_db=True)
     dg = DatasetGenerator(PROJECT_ROOT / 'kaggle_data_new/clothingdatasetsecondhand')
-    dg.show_examples(ids=['2023_11_06_07_07_20'])
+
