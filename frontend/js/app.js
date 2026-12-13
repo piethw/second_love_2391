@@ -1,6 +1,6 @@
 // Address of the API. Use the local one while testing, the Cloud Run one when deployed.
-const API_URL = "http://localhost:8000";
-// const API_URL = "https://second-love-api-30785738818.europe-west1.run.app";
+//const API_URL = "http://localhost:8000";
+const API_URL = "https://second-love-api-30785738818.europe-west1.run.app";
 
 
 // Image types the API accepts (the same list as ALLOWED_CONTENT_TYPES in api/fast.py)
