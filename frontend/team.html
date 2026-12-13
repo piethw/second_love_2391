@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Team - Second Love</title>
+  <!-- Self-hosted fonts are loaded early, so the text does not jump when they arrive -->
+  <link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- TODO (search for class "todo"): fill in the roles, texts and photos of the four team members.
+       PHOTOS: a photo of a person may only be published with the clear consent of that person.
+       Put the files into a new folder frontend/img/ (for example img/pierre.jpg, about 400 x 400
+       pixels, a few hundred KB at most) and replace the <div class="avatar"> of the person by:
+         <div class="avatar"><img src="img/pierre.jpg" alt="Portrait of Pierre"></div>
+       Every person named here also has personal data on this page: get the OK of each person
+       before the page goes online. -->
+  <main class="page">
+    <!-- Link back to the app, for people who opened this page directly (the browser back button then has nowhere to go) -->
+    <p class="back"><a href="index.html">&larr; Back to the app</a></p>
+
+    <h1>The team</h1>
+    <p class="lead"><span class="todo">[Two or three sentences about the team: who we are, where we met and what we wanted to build together.]</span></p>
+
+    <!-- Four cards. Each one: photo (or initials), name, role and a few sentences about the work. -->
+    <div class="team-grid">
+
+      <!-- Member 1 -->
+      <article class="member">
+        <div class="avatar" aria-hidden="true">P</div>
+        <h2>Pierre</h2>
+        <p class="role"><span class="todo">[Role]</span></p>
+        <p><span class="todo">[What this person did in the project.]</span></p>
+      </article>
+
+      <!-- Member 2 -->
+      <article class="member">
+        <div class="avatar" aria-hidden="true">A</div>
+        <h2>Andrea</h2>
+        <p class="role"><span class="todo">[Role]</span></p>
+        <p><span class="todo">[What this person did in the project.]</span></p>
+      </article>
+
+      <!-- Member 3 -->
+      <article class="member">
+        <div class="avatar" aria-hidden="true">J</div>
+        <h2>Jaroslav</h2>
+        <p class="role"><span class="todo">[Role]</span></p>
+        <p><span class="todo">[What this person did in the project.]</span></p>
+      </article>
+
+      <!-- Member 4: Desiree, last. A first draft from the work in the project, please check and complete -->
+      <article class="member">
+        <div class="avatar" aria-hidden="true">DK</div>
+        <h2>Desiree Kaidi</h2>
+        <p class="role"><span class="todo">[Role, for example: Gatekeeper model and web app]</span></p>
+        <p><span class="todo">[Draft, please check: built the gatekeeper that checks whether a photo shows a single garment, designed and built the web app (photo, questions, garment tag, result) and connected it to the API.]</span></p>
+      </article>
+    </div>
+
+    <h2>Thanks</h2>
+    <p><span class="todo">[Optional: thank the teachers, mentors and everyone who helped.]</span></p>
+  </main>
+
+  <!-- Footer with the links to all info pages -->
+  <footer>
+    <p class="footer-links"><a href="imprint.html">Imprint</a> · <a href="privacy.html">Privacy Policy</a> · <a href="team.html" aria-current="page">Team</a> · <a href="project.html">About the project</a></p>
+    <p class="footer-note">Student project, created as part of the Le Wagon Data Science Bootcamp.</p>
+  </footer>
+</body>
+</html>
