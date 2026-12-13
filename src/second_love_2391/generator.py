@@ -395,24 +395,27 @@ class DatasetGenerator:
         match = re.match(r"^(?P<key>[^_]+)_(?P<id>.+)\.png$", filename)
         return match.group('key'), match.group('id')
 
-    def group_by_id(self):
+    def group_by_id(self, df=None):
+        if df is not None:
+            garments = {}
+            for _, row in df.iterrows():
+                img_side, obj_id = self.decode_filename(row.filename)
+                if obj_id not in garments:
+                    garments[obj_id] = [img_side]
+                else:
+                    garments[obj_id].append(img_side)
+            return garments
+
         # train
-        self.garments['train'] = {}
-        for _, row in self.train_df.iterrows():
-            img_side, obj_id = self.decode_filename(row.filename)
-            if obj_id not in self.garments['train']:
-                self.garments['train'][obj_id] = [img_side]
-            else:
-                self.garments['train'][obj_id].append(img_side)
+        self.garments['train'] = self.group_by_id(df=self.train_df)
 
         # test
-        self.garments['test'] = {}
-        for _, row in self.test_df.iterrows():
-            img_side, obj_id = self.decode_filename(row.filename)
-            if obj_id not in self.garments['test']:
-                self.garments['test'][obj_id] = [img_side]
-            else:
-                self.garments['test'][obj_id].append(img_side)
+        self.garments['test'] = self.group_by_id(df=self.test_df)
+
+        # val
+        if self.val_df is not None:
+            self.garments['val'] = self.group_by_id(df=self.val_df)
+
 
     def get_garments(self, subset='all'):
         if len(self.garments['train']) == 0:
@@ -421,6 +424,8 @@ class DatasetGenerator:
             return self.garments['train']
         if subset == 'test':
             return self.garments['test']
+        if subset == 'val':
+            return self.garments['val']
         if subset == 'all':
             all_g = deepcopy(self.garments['train'])
             for id, sides in self.garments['test'].items():
@@ -428,24 +433,33 @@ class DatasetGenerator:
                     all_g[id] += sides
                 else:
                     all_g[id] = sides
+            if len(self.garments['val']) > 0:
+                for id, sides in self.garments['val'].items():
+                    if id in all_g:
+                        all_g[id] += sides
+                    else:
+                        all_g[id] = sides
             return all_g
 
-    def show_recyclable(self, subset='all', ids=[], num=10):
+    def show_examples(self, filters={}, subset='all', ids=[], num=10):
         if subset == 'train':
             df = self.train_df
         elif subset == 'test':
             df = self.test_df
+        elif subset == 'val':
+            df = self.val_df
         elif subset == 'all':
-            df = pd.concat((self.train_df, self.test_df), axis=0, ignore_index=True)
+            df = pd.concat((self.train_df, self.val_df, self.test_df), axis=0, ignore_index=True)
         else:
             raise ValueError(f'Unhandled subset {subset}.')
 
         garments = self.get_garments(subset)
 
-        df_recyclable = df[df.usage.isin(['Recycle', 'Rcycle', 'recycle'])]
+        for col, vals in filters.items():
+            df = df[df[col].isin(vals)]
         if len(ids) == 0:
             if num < 0:
-                num = len(df_recyclable)
+                num = len(df)
             ids = list(garments.keys())[:num]
 
         num = len(ids)
@@ -456,7 +470,10 @@ class DatasetGenerator:
                 warnings.warn(f'Garment with id: {id} does not exist in the {subset} dataset.')
                 continue
             for j in range(cols):
-                axes[i,j].axis('off')
+                if num == 1:
+                    axes[j].axis('off')
+                else:
+                    axes[i,j].axis('off')
             for j, key in enumerate(garments[id]):
                 filename = f'{key}_{id}.png'
                 rows = df[df.filename == filename]
@@ -465,9 +482,14 @@ class DatasetGenerator:
                 if not os.path.exists(image_path):
                     image_path = self.data_dir / 'test' / row.file_path
                 image = plt.imread(image_path)
-                axes[i,j].imshow(image)
-                axes[i,j].set_title(f'{key}_{id} \n damImg: {row.damageimage} | dam2img: {row.damage2image} \n'
-                                    f'dam3img: {row.damage3image}')
+                if num == 1:
+                    axes[j].imshow(image)
+                    axes[j].set_title(f'{key}_{id} \n damImg: {row.damageimage} | dam2img: {row.damage2image} \n'
+                                      f'dam3img: {row.damage3image}')
+                else:
+                    axes[i,j].imshow(image)
+                    axes[i,j].set_title(f'{key}_{id} \n damImg: {row.damageimage} | dam2img: {row.damage2image} \n'
+                                        f'dam3img: {row.damage3image}')
 
         plt.show()
 
@@ -547,11 +569,43 @@ class DatasetGenerator:
 
         return list(train_set.index), list(val_set.index), list(test_set.index)
 
+    def damage_filter(self, df):
+        df = df[df["usage"].isin(["reuse", "recycle"])].copy()
 
+        # Convert target to binary classification
+        df["usage"] = df["usage"].map({"reuse": 1, "recycle": 0})
+
+        # Keep all reuse garments
+        reuse_mask = df["usage"] == 1
+
+        # Decode filenames
+        decoded = df.loc[~reuse_mask, "filename"].apply(self.decode_filename)
+
+        # Extract image sides and garment IDs
+        sides = decoded.str[0]
+
+        # Identify damaged sides
+        damage_cols = ["damageimage", "damage2image", "damage3image"]
+        damage = df.loc[~reuse_mask, damage_cols]
+
+        # Keep recycle samples if:
+        # 1. The image side is damaged
+        # 2. No damaged side is specified
+        keep_recycle = (
+            damage.eq(sides, axis=0).any(axis=1)
+            | damage.isna().all(axis=1)
+        )
+
+        recycle_mask = df["usage"] == 0
+        recycle_indices = df.index[recycle_mask][keep_recycle]
+
+        return df.loc[reuse_mask | df.index.isin(recycle_indices)].reset_index(drop=True)
 
 
 if __name__ == '__main__':
     dg = DatasetGenerator(PROJECT_ROOT / 'kaggle_data/clothingdatasetsecondhand')
     # train_ds, _, _ = dg.train_val_test_split_usage(balanced=True)
     # print(train_ds.class_indices)
-    dg.garment_train_val_test_split(generate_db=True)
+    # dg.garment_train_val_test_split(generate_db=True)
+    dg = DatasetGenerator(PROJECT_ROOT / 'kaggle_data_new/clothingdatasetsecondhand')
+    dg.show_examples(ids=['2023_11_06_07_07_20'])
