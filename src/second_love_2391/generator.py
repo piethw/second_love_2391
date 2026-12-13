@@ -4,6 +4,13 @@ import pandas as pd
 import tensorflow as tf
 from tensorflow.keras.preprocessing.image import ImageDataGenerator
 from sklearn.model_selection import train_test_split
+import re
+import matplotlib.pyplot as plt
+import warnings
+from copy import deepcopy
+from PIL import Image
+import numpy as np
+
 
 class DatasetGenerator:
     """
@@ -60,6 +67,14 @@ class DatasetGenerator:
         self.test_dir = self.data_dir / 'test'
         self.train_df = pd.read_csv(Path(self.train_dir) / 'meta.csv')
         self.test_df = pd.read_csv(Path(self.test_dir) / 'meta.csv')
+        self.garments = {'train': {}, 'test': {}, 'val': {}}
+
+        if os.path.exists(self.data_dir / 'val'):
+            self.val_dir = self.data_dir / 'val'
+            self.val_df = pd.read_csv(Path(self.val_dir) / 'meta.csv')
+        else:
+            self.val_dir = None
+            self.val_df = None
 
     def get_train_generator(
         self,
@@ -143,9 +158,18 @@ class DatasetGenerator:
             categorical classification is used otherwise.
         """
         target = self._decode_target(df)
+        if subset == 'train':
+            dir = self.train_dir
+        elif subset == 'test':
+            dir = self.test_dir
+        elif subset == 'val':
+            if self.val_dir is not None:
+                dir = self.val_dir
+            else:
+                dir = self.train_dir
         return generator.flow_from_dataframe(
             dataframe=df,
-            directory=self.train_dir if subset in ['train', 'val'] else self.test_dir,
+            directory=dir,
             x_col='file_path',
             y_col=target,
             target_size=IMAGE_SIZE,
@@ -247,6 +271,7 @@ class DatasetGenerator:
     def train_val_test_split(self,
                              train_df,
                              test_df,
+                             val_df=None,
                              val_train_split=VAL_TRAIN_SPLIT,
                              balanced=False):
         """
@@ -277,9 +302,10 @@ class DatasetGenerator:
             - val_ds: Validation image iterator.
             - test_ds: Test image iterator.
         """
-        train_df, val_df = self._train_val_split(train_df,
-                                                 val_train_split,
-                                                 balanced)
+        if val_df is None:
+            train_df, val_df = self._train_val_split(train_df,
+                                                     val_train_split,
+                                                     balanced)
         target = self._decode_target(train_df)
 
         train_dg = self.get_train_generator()
@@ -287,7 +313,7 @@ class DatasetGenerator:
         test_dg = self.get_custom_generator()
 
         train_ds = self.get_dataset(train_dg, train_df, 'train')
-        val_ds = self.get_dataset(val_dg, val_df, 'train')
+        val_ds = self.get_dataset(val_dg, val_df, 'val')
         test_ds = self.get_dataset(test_dg, test_df, 'test')
 
         return train_ds, val_ds, test_ds
@@ -350,15 +376,182 @@ class DatasetGenerator:
         train_df = train_df[train_df['usage'].isin(active)]
         train_df['usage'] = train_df['usage'].map(c_map)
 
+        val_df = self.val_df
+        if val_df is not None:
+            val_df = self.val_df[['file_path', 'usage']]
+            val_df = val_df[val_df['usage'].isin(active)]
+            val_df['usage'] = val_df['usage'].map(c_map)
+
         test_df = self.test_df[['file_path', 'usage']]
         test_df = test_df[test_df['usage'].isin(active)]
         test_df['usage'] = test_df['usage'].map(c_map)
 
-        return self.train_val_test_split(train_df, test_df,
+        return self.train_val_test_split(train_df, test_df, val_df,
                                          val_train_split,
                                          balanced)
 
+    @classmethod
+    def decode_filename(cls, filename):
+        match = re.match(r"^(?P<key>[^_]+)_(?P<id>.+)\.png$", filename)
+        return match.group('key'), match.group('id')
+
+    def group_by_id(self):
+        # train
+        self.garments['train'] = {}
+        for _, row in self.train_df.iterrows():
+            img_side, obj_id = self.decode_filename(row.filename)
+            if obj_id not in self.garments['train']:
+                self.garments['train'][obj_id] = [img_side]
+            else:
+                self.garments['train'][obj_id].append(img_side)
+
+        # test
+        self.garments['test'] = {}
+        for _, row in self.test_df.iterrows():
+            img_side, obj_id = self.decode_filename(row.filename)
+            if obj_id not in self.garments['test']:
+                self.garments['test'][obj_id] = [img_side]
+            else:
+                self.garments['test'][obj_id].append(img_side)
+
+    def get_garments(self, subset='all'):
+        if len(self.garments['train']) == 0:
+            self.group_by_id()
+        if subset == 'train':
+            return self.garments['train']
+        if subset == 'test':
+            return self.garments['test']
+        if subset == 'all':
+            all_g = deepcopy(self.garments['train'])
+            for id, sides in self.garments['test'].items():
+                if id in all_g:
+                    all_g[id] += sides
+                else:
+                    all_g[id] = sides
+            return all_g
+
+    def show_recyclable(self, subset='all', ids=[], num=10):
+        if subset == 'train':
+            df = self.train_df
+        elif subset == 'test':
+            df = self.test_df
+        elif subset == 'all':
+            df = pd.concat((self.train_df, self.test_df), axis=0, ignore_index=True)
+        else:
+            raise ValueError(f'Unhandled subset {subset}.')
+
+        garments = self.get_garments(subset)
+
+        df_recyclable = df[df.usage.isin(['Recycle', 'Rcycle', 'recycle'])]
+        if len(ids) == 0:
+            if num < 0:
+                num = len(df_recyclable)
+            ids = list(garments.keys())[:num]
+
+        num = len(ids)
+        cols = max([len(garments[id]) for id in ids])
+        fig, axes = plt.subplots(num, cols, figsize=[10,num*5])
+        for i, id in enumerate(ids):
+            if id not in garments:
+                warnings.warn(f'Garment with id: {id} does not exist in the {subset} dataset.')
+                continue
+            for j in range(cols):
+                axes[i,j].axis('off')
+            for j, key in enumerate(garments[id]):
+                filename = f'{key}_{id}.png'
+                rows = df[df.filename == filename]
+                row = rows.iloc[0]
+                image_path = self.data_dir / 'train' / row.file_path
+                if not os.path.exists(image_path):
+                    image_path = self.data_dir / 'test' / row.file_path
+                image = plt.imread(image_path)
+                axes[i,j].imshow(image)
+                axes[i,j].set_title(f'{key}_{id} \n damImg: {row.damageimage} | dam2img: {row.damage2image} \n'
+                                    f'dam3img: {row.damage3image}')
+
+        plt.show()
+
+
+    def garment_train_val_test_split(self, generate_db=False, db_dir='kagle_data_new/clothingdatasetsecondhand'):
+        df = pd.concat((self.train_df, self.test_df), axis=0, ignore_index=True)
+        df['usage'] = df.usage.str.lower()
+
+        garments = self.get_garments('all')
+        garments = {gk: gv for gk, gv in garments.items() if len(gv) == 2}
+        garments_df = pd.DataFrame(index=list(garments.keys()), columns=['usage'])
+        garments_usage = []
+        for g_id, sides in garments.items():
+            rows = df[df.filename == f'{sides[0]}_{g_id}.png']
+            garments_usage.append(rows.usage.iloc[0])
+        garments_df['usage'] = garments_usage
+        garments_df = garments_df[garments_df.usage.isin(['reuse', 'export', 'recycle'])]
+
+        tmp, test_set = train_test_split(
+            garments_df,
+            test_size=TEST_TRAIN_SPLIT,
+            random_state=SEED,
+            stratify=garments_df.usage)
+
+        train_set, val_set = train_test_split(
+            tmp,
+            test_size=VAL_TRAIN_SPLIT,
+            random_state=SEED,
+            stratify=tmp.usage
+        )
+
+        if generate_db:
+            train_dir = PROJECT_ROOT / db_dir / 'train'
+            test_dir = PROJECT_ROOT / db_dir / 'test'
+            val_dir = PROJECT_ROOT / db_dir / 'val'
+            (train_dir / 'images').mkdir(parents=True, exist_ok=True)
+            (test_dir / 'images').mkdir(parents=True, exist_ok=True)
+            (val_dir / 'images').mkdir(parents=True, exist_ok=True)
+
+            train_filenames = [
+                f'{side}_{id}.png' for id in train_set.index for side in garments[id]
+            ]
+            val_filenames = [
+                f'{side}_{id}.png' for id in val_set.index for side in garments[id]
+            ]
+            test_filenames = [
+                f'{side}_{id}.png' for id in test_set.index for side in garments[id]
+            ]
+            train_df = df[df.filename.isin(train_filenames)]
+            val_df = df[df.filename.isin(val_filenames)]
+            test_df = df[df.filename.isin(test_filenames)]
+
+            for _, row in train_df.iterrows():
+                image_path = self.data_dir / 'train' / row.file_path
+                if not os.path.exists(image_path):
+                    image_path = self.data_dir / 'test' / row.file_path
+                image = Image.open(image_path)
+                image.save(train_dir / row.file_path)
+            train_df.to_csv(train_dir / 'meta.csv')
+
+            for _, row in val_df.iterrows():
+                image_path = self.data_dir / 'train' / row.file_path
+                if not os.path.exists(image_path):
+                    image_path = self.data_dir / 'test' / row.file_path
+                image = Image.open(image_path)
+                image.save(val_dir / row.file_path)
+            val_df.to_csv(val_dir / 'meta.csv')
+
+            for _, row in test_df.iterrows():
+                image_path = self.data_dir / 'train' / row.file_path
+                if not os.path.exists(image_path):
+                    image_path = self.data_dir / 'test' / row.file_path
+                image = Image.open(image_path)
+                image.save(test_dir / row.file_path)
+            test_df.to_csv(test_dir / 'meta.csv')
+
+
+        return list(train_set.index), list(val_set.index), list(test_set.index)
+
+
+
+
 if __name__ == '__main__':
     dg = DatasetGenerator(PROJECT_ROOT / 'kaggle_data/clothingdatasetsecondhand')
-    train_ds, _, _ = dg.train_val_test_split_usage(balanced=True)
-    print(train_ds.class_indices)
+    # train_ds, _, _ = dg.train_val_test_split_usage(balanced=True)
+    # print(train_ds.class_indices)
+    dg.garment_train_val_test_split(generate_db=True)
