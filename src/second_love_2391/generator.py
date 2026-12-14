@@ -14,14 +14,15 @@ import numpy as np
 
 class DatasetGenerator:
     """
-    Generates TensorFlow image datasets from image files and metadata.
+    Generate TensorFlow image iterators from garment images and metadata.
 
-    The class loads training and test metadata from CSV files, provides
-    configurable image generators, and prepares training, validation,
-    and test datasets.
+    The class loads metadata for training and test subsets and, when
+    available, a separate validation subset. It creates Keras image
+    generators and DataFrame-based image iterators.
 
     It also supports stratified train-validation splitting, optional
-    class balancing, and mapping usage categories to binary labels.
+    class balancing by undersampling, usage-category mapping, grouping
+    images by garment ID, and garment-level dataset splitting.
 
     Parameters
     ----------
@@ -134,11 +135,9 @@ class DatasetGenerator:
         """
         Create an image dataset from a metadata DataFrame.
 
-        The target column is determined automatically by excluding
-        the columns specified in the target decoding logic.
-
-        The dataset is generated using flow_from_dataframe and
-        configured according to the selected subset.
+        The target column is selected by :meth:`_decode_target`.
+        Images are loaded from the directory associated with ``subset``
+        using ``generator.flow_from_dataframe``.
 
         Parameters
         ----------
@@ -288,6 +287,9 @@ class DatasetGenerator:
             Metadata used for training and validation.
         test_df : pandas.DataFrame
             Metadata used for testing.
+        val_df : pandas.DataFrame or None, default=None
+            Optional metadata for a separate validation subset. If omitted,
+            validation metadata is created by splitting ``train_df``.
         val_train_split : float, default=VAL_TRAIN_SPLIT
             Proportion of training samples assigned to validation.
         balanced : bool, default=False
@@ -392,10 +394,48 @@ class DatasetGenerator:
 
     @classmethod
     def decode_filename(cls, filename):
+        """
+        Extract the image-side key and garment ID from a filename.
+
+        The expected filename format is ``<key>_<id>.png``.
+
+        Parameters
+        ----------
+        filename : str
+            Image filename to decode.
+
+        Returns
+        -------
+        tuple of str
+            The image-side key and garment ID.
+
+        Raises
+        ------
+        AttributeError
+            If the filename does not match the expected pattern.
+        """
         match = re.match(r"^(?P<key>[^_]+)_(?P<id>.+)\.png$", filename)
         return match.group('key'), match.group('id')
 
     def group_by_id(self, df=None):
+        """
+        Group image-side keys by garment ID.
+
+        If ``df`` is provided, return a mapping for that DataFrame.
+        Otherwise, populate ``self.garments`` for the loaded subsets.
+
+        Parameters
+        ----------
+        df : pandas.DataFrame or None, default=None
+            Metadata containing a ``filename`` column. If omitted, use
+            the instance's train, test, and optional validation metadata.
+
+        Returns
+        -------
+        dict or None
+            When ``df`` is supplied, map garment IDs to lists of image-side
+            keys. Otherwise, update ``self.garments`` and return ``None``.
+        """
         if df is not None:
             garments = {}
             for _, row in df.iterrows():
@@ -418,6 +458,20 @@ class DatasetGenerator:
 
 
     def get_garments(self, subset='all'):
+        """
+        Return image-side keys grouped by garment ID.
+
+        Parameters
+        ----------
+        subset : {'train', 'test', 'val', 'all'}, default='all'
+            Dataset subset to retrieve. ``'all'`` combines the available
+            subset mappings.
+
+        Returns
+        -------
+        dict
+            Mapping from garment IDs to lists of image-side keys.
+        """
         if len(self.garments['train']) == 0:
             self.group_by_id()
         if subset == 'train':
@@ -442,6 +496,27 @@ class DatasetGenerator:
             return all_g
 
     def show_examples(self, filters={}, subset='all', ids=[], num=10):
+        """
+        Display images for selected garments alongside damage metadata.
+
+        Parameters
+        ----------
+        filters : dict, default={}
+            Mapping of metadata column names to allowed values. Each
+            column is filtered using ``Series.isin``.
+        subset : {'train', 'test', 'val', 'all'}, default='all'
+            Dataset subset from which metadata and garment IDs are taken.
+        ids : list, default=[]
+            Garment IDs to display. If empty, select IDs automatically.
+        num : int, default=10
+            Number of garment IDs to display when ``ids`` is empty.
+            A negative value selects all rows in the filtered metadata.
+
+        Returns
+        -------
+        None
+            Displays the selected images using Matplotlib.
+        """
         if subset == 'train':
             df = self.train_df
         elif subset == 'test':
@@ -494,7 +569,28 @@ class DatasetGenerator:
         plt.show()
 
 
-    def garment_train_val_test_split(self, generate_db=False, db_dir='kagle_data_new/clothingdatasetsecondhand'):
+    def garment_train_val_test_split(self, generate_db=False, db_dir='kaggle_data_new/clothingdatasetsecondhand'):
+        """
+        Split the dataset into train, validation, and test sets by garment.
+
+        All images sharing a garment ID are assigned to the same subset.
+        Only garments with exactly two recorded image sides and usage
+        values of ``'reuse'``, ``'export'``, or ``'recycle'`` are included.
+        Optionally, create the resulting directory structure, copy images,
+        and write metadata CSV files.
+
+        Parameters
+        ----------
+        generate_db : bool, default=False
+            Whether to create the split dataset on disk.
+        db_dir : str or pathlib.Path, default='kagle_data_new/clothingdatasetsecondhand'
+            Destination directory relative to ``PROJECT_ROOT``.
+
+        Returns
+        -------
+        tuple of list
+            Training, validation, and test garment IDs, in that order.
+        """
         df = pd.concat((self.train_df, self.test_df), axis=0, ignore_index=True)
         df['usage'] = df.usage.str.lower()
 
@@ -570,6 +666,25 @@ class DatasetGenerator:
         return list(train_set.index), list(val_set.index), list(test_set.index)
 
     def damage_filter(self, df):
+        """
+        Filter metadata for reuse-versus-recycle image classification.
+
+        Keep every ``reuse`` row. Keep a ``recycle`` row if its image side
+        appears in one of the damage-image columns, or if all damage-image
+        columns are missing. Discard other usage categories and recycle
+        rows that meet neither condition.
+
+        Parameters
+        ----------
+        df : pandas.DataFrame
+            Metadata containing usage, filename, and damage-image columns.
+
+        Returns
+        -------
+        pandas.DataFrame
+            Filtered metadata with a reset integer index. Usage values
+            remain the strings ``'reuse'`` and ``'recycle'``.
+        """
         df = df[df["usage"].isin(["reuse", "recycle"])].copy()
 
         # Keep all reuse garments
@@ -605,4 +720,3 @@ if __name__ == '__main__':
     # print(train_ds.class_indices)
     # dg.garment_train_val_test_split(generate_db=True)
     dg = DatasetGenerator(PROJECT_ROOT / 'kaggle_data_new/clothingdatasetsecondhand')
-
