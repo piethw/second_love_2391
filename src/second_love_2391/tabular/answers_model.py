@@ -55,10 +55,21 @@ def predict_answers(model, condition=NOT_SURE, pilling=NOT_SURE, stains=NOT_SURE
 
 
 def main():
+    from datasets import concatenate_datasets
+    from second_love_2391.settings import PROJECT_ROOT
     from second_love_2391.tabular.cleaning import prepare
     from second_love_2391.utils import load_data
 
-    train_df = prepare(load_data(make_copy=False)["train"])
+    # Same garment-level split as the notebooks (Kaggle "second-love-2391-custom-split"):
+    # train on train + val, using the filenames in raw_data/custom_split/<split>/meta.csv
+    split_dir = PROJECT_ROOT / "raw_data" / "custom_split"
+    files = set()
+    for split in ["train", "val"]:
+        files |= set(pd.read_csv(split_dir / split / "meta.csv")["filename"])
+
+    ds = load_data(make_copy=False)
+    full = concatenate_datasets([ds["train"], ds["test"]])   # old Hugging Face split -> one pool
+    train_df = prepare(full.filter(lambda f: f in files, input_columns="filename"))
     model = train_answers_model(train_df)
     MODEL_PATH.parent.mkdir(exist_ok=True)
     joblib.dump(model, MODEL_PATH)
