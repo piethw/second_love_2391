@@ -14,3 +14,4 @@ CLASS_NAMES = ['recycle', 'reuse']
 BATCH_SIZE = 32
 SEED = 42
 VAL_TRAIN_SPLIT = 0.2
+TEST_TRAIN_SPLIT = 0.2
