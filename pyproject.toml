@@ -18,6 +18,7 @@ dependencies = [
     "uvicorn[standard]>=0.56.0",
     "matplotlib>=3.11.2",
     "pandas==2.3.3",
+    "opencv-python-headless>=5.1.0.95",
 ]
 
 [project.scripts]

@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Second Love - Give your clothes a second life</title>
+  <!-- Self-hosted fonts are loaded early, so the text does not jump when they arrive -->
   <link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
@@ -48,7 +49,9 @@
     </div>
   </div>
 
+  <!-- Page content, from top to bottom: intro, upload, questions, waiting, result, explanation -->
   <main>
+    <!-- Intro: headline and a button that scrolls down to the upload card -->
     <section class="hero">
       <p class="eyebrow">Second Love · Circular fashion, made simple</p>
       <h1>Give your clothes a second life</h1>
@@ -58,13 +61,15 @@
       </a>
     </section>
 
+    <!-- Step 1: choose a photo. The whole block is hidden while the questions and the analysis are shown. -->
     <div id="upload">
     <div class="section-head">
       <h2 id="upload-title">Check your garment</h2>
-      <p>One clear photo in good light is all it takes.</p>
+      <p>One garment, flat or on a hanger, without a person, in good light.</p>
     </div>
 
     <section class="card" aria-labelledby="upload-title">
+      <!-- Drop zone: click or tap (opens the camera on phones) or drag a file onto it -->
       <div id="upload-area">
         <label class="drop" id="drop" for="file-input">
           <span class="drop-icon" aria-hidden="true">
@@ -76,19 +81,124 @@
         <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp">
       </div>
 
+      <!-- Hint only, never a block: shown when the gatekeeper doubts the photo.
+           It sits on a garment tag (the same tag as the overview of the questions),
+           and above the photo, so it is seen without scrolling. -->
+      <div id="gate-hint" class="gate-hint hidden" role="status">
+        <div class="tag-holder">
+          <!-- the string: a loop above the tag whose two ends go through the hole -->
+          <svg class="tag-string" viewBox="0 0 80 90" aria-hidden="true">
+            <path d="M35 82C12 64 12 8 40 6 68 8 68 64 45 82"/>
+          </svg>
+          <div class="tag-edge">
+            <div class="tag-body">
+              <span class="tag-hole" aria-hidden="true"></span>
+              <h3>We can't quite see one garment</h3>
+              <p>For the best result, photograph a single garment, flat or on a hanger, without a person. If you are sure this is the right photo, you can continue anyway.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Preview of the chosen photo (replaces the drop zone) -->
       <div id="preview-wrap" class="hidden">
         <img id="preview" alt="Preview of the selected garment photo">
       </div>
 
+      <!-- Error message (wrong file type, server problem). Read aloud by screen readers. -->
       <p id="error" class="error hidden" role="alert"></p>
 
-      <div class="actions">
-        <button id="analyse" class="btn block" disabled>Analyse photo</button>
+      <!-- Continue leads to the questions. Remove photo starts again.
+           If the gatekeeper doubts the photo, the script swaps their roles and order. -->
+      <div id="upload-actions" class="actions">
+        <button id="continue" class="btn block" disabled>Continue</button>
         <button id="remove" class="btn secondary block hidden">Remove photo</button>
       </div>
     </section>
     </div>
 
+    <!-- Optional step: remove the background with one click. The cutout (garment on black) is what the model analyses.
+         Shown after the photo check, before the questions. -->
+    <section id="cutout" class="card hidden" aria-labelledby="cutout-title">
+      <!-- A garment on a hanger on a checkerboard (the sign for "no background"), like the clothes rail of the questions.
+           The small sparkle ties it to the button. Purely visual, hidden from screen readers. -->
+      <div class="cutout-art" aria-hidden="true">
+        <svg viewBox="0 0 80 120" width="70" height="105">
+          <path class="hanger" d="M40 11 12 27h56z M40 11V9a4 4 0 1 0-4-4"/>
+          <path class="cloth" d="M27 28l13 8 13-8 15 18-4 14-8-6v70H24V54l-8 6-4-14z"/>
+        </svg>
+        <span class="cutout-spark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg></span>
+      </div>
+      <h2 id="cutout-title" tabindex="-1">Remove the background</h2>
+      <p class="cutout-hint">Our model learned from garments without a background, so it works better without one. You can also skip this step.</p>
+
+      <!-- The photo, and the preview from the API exactly on top of it (the background is see-through) -->
+      <div class="board" id="board">
+        <img id="board-photo" alt="Your garment photo">
+        <img id="board-result" class="board-result hidden" alt="Preview: your garment with the background removed">
+      </div>
+      <p id="cutout-status" class="cutout-status" aria-live="polite"></p>
+
+      <!-- One main button: first "remove", then "use this photo" -->
+      <div class="actions">
+        <button type="button" id="cutout-remove" class="btn block">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>
+          <span id="cutout-remove-label">Remove background</span>
+        </button>
+        <button type="button" id="cutout-use" class="btn block hidden">Use this photo</button>
+      </div>
+      <div class="cutout-links">
+        <button type="button" id="cutout-original" class="q-skip hidden">Show the original photo</button>
+        <button type="button" id="cutout-back" class="q-skip">Back to the photo</button>
+        <button type="button" id="cutout-skip" class="q-skip">Skip this step</button>
+      </div>
+    </section>
+
+    <!-- Optional questions: shown after the photo preview, before the analysis -->
+    <section id="questions" class="card hidden" aria-labelledby="q-title">
+      <h2 id="q-title">A few quick questions</h2>
+
+      <div class="photo-row">
+        <img id="q-thumb" class="thumb" alt="Your garment photo">
+        <p><strong>Your photo</strong>Three optional questions about what the photo cannot show.</p>
+      </div>
+
+      <!-- Progress: three small garments on a rail, built by the script -->
+      <ol class="q-progress" id="progress" aria-hidden="true"></ol>
+      <p class="q-count" id="q-count" aria-live="polite"></p>
+
+      <!-- One question at a time, built by the script -->
+      <div id="steps"></div>
+
+      <!-- Overview, styled like a garment tag -->
+      <div id="q-summary" class="q-summary hidden">
+        <h3 id="q-summary-title" tabindex="-1">Your garment's tag</h3>
+        <p>Only the answers you picked are sent. Everything here is optional.</p>
+
+        <div class="tag-holder">
+          <!-- the string: a loop above the tag whose two ends go through the hole -->
+          <svg class="tag-string" viewBox="0 0 80 90" aria-hidden="true">
+            <path d="M35 82C12 64 12 8 40 6 68 8 68 64 45 82"/>
+          </svg>
+          <div class="tag-edge">
+            <div class="tag-body">
+              <span class="tag-hole" aria-hidden="true"></span>
+              <dl class="tag" id="tag"></dl>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="noted" id="noted" aria-live="polite"></p>
+
+      <div class="q-nav">
+        <button type="button" id="q-back" class="btn secondary hidden">Back</button>
+        <button type="button" id="q-next" class="btn">Next</button>
+      </div>
+      <button type="button" id="q-skip" class="q-skip">Skip questions</button>
+    </section>
+
+    <!-- Waiting for the analysis: the photo with a scanning line and three pulsing dots -->
     <section id="loading" class="card center hidden" aria-live="polite">
       <div class="scan">
         <img id="scan-img" alt="">
@@ -99,20 +209,33 @@
       <p id="slow-hint" class="note hidden">The first request can take a little longer.</p>
     </section>
 
+    <!-- Result: reuse or recycle, with the confidence shown as a bar. The script fills in all texts. -->
     <section id="result" class="card hidden" aria-live="polite">
-      <div class="result-head">
-        <img id="result-thumb" class="thumb" alt="Your garment photo">
-        <span id="result-icon" class="icon-circle" aria-hidden="true"></span>
+      <!-- Top of the card: the texts on the left, the photo on the right.
+           The small round badge on the photo corner shows a heart (reuse) or the recycle arrows. -->
+      <div class="result-top">
+        <div class="result-main">
+          <h2 id="result-title" tabindex="-1"></h2>
+          <p id="result-text"></p>
+          <p id="result-suggestion" class="suggestion"></p>
+        </div>
+        <div class="result-photo-wrap">
+          <div class="result-photo">
+            <img id="result-thumb" alt="Your garment photo">
+          </div>
+          <span id="result-icon" class="badge" aria-hidden="true"></span>
+        </div>
       </div>
-      <h2 id="result-title" tabindex="-1"></h2>
-      <p id="result-text"></p>
-      <p id="result-suggestion" class="suggestion"></p>
       <p id="result-confidence" class="conf-label"></p>
       <div class="bar" aria-hidden="true"><div id="bar-fill" class="bar-fill"></div></div>
+      <!-- Only shown when the answers were used: the result from the answers alone -->
+      <p id="result-answers" class="conf-sub hidden"></p>
+      <!-- Note about the estimate, and the button to start again -->
       <p class="note">This is an AI estimate based on a photo and can be wrong.</p>
       <div class="actions"><button id="again" class="btn secondary">Check another garment</button></div>
     </section>
 
+    <!-- Short explanation of the app in three steps -->
     <section class="how" aria-labelledby="how-title">
       <h2 id="how-title">How it works</h2>
       <ol class="steps">
@@ -136,13 +259,15 @@
 
   </main>
 
+  <!-- Privacy note and links to the legal pages (imprint.html and privacy.html still have to be written) -->
   <footer>
-    <p>Your photo is only used for the analysis and is not stored.</p>
-    <p class="footer-links"><a href="imprint.html">Imprint</a> · <a href="privacy.html">Privacy Policy</a></p>
-    <p class="footer-note">Student project, created as part of a Data Science Bootcamp.</p>
+    <p>Your photo and answers are only used for the analysis and are not stored.</p>
+    <p class="footer-links"><a href="imprint.html">Imprint</a> · <a href="privacy.html">Privacy Policy</a> · <a href="team.html">Team</a> · <a href="project.html">About the project</a></p>
+    <p class="footer-note">Student project, created as part of the Le Wagon Data Science Bootcamp.</p>
   </footer>
 
 
+  <!-- All behaviour lives in js/app.js. defer = it runs after the page is built. -->
   <script src="js/app.js" defer></script>
 </body>
 </html>

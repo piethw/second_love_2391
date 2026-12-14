@@ -23,6 +23,10 @@ import joblib
 from second_love_2391.tabular.answers import NOT_SURE
 from second_love_2391.tabular.answers_model import MODEL_PATH as ANSWERS_MODEL_PATH, predict_answers
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.concurrency import run_in_threadpool
+from fastapi import Response
+from second_love_2391.cutout import CutoutError, cut_out
+
 
 
 
@@ -45,6 +49,11 @@ MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "effnet_b0_export_
 # (reuse includes export, see the data cleaning notes of the team)
 CLASS_NAMES = {0: "recycle", 1: "reuse"}
 THRESHOLD = 0.5
+
+# Gatekeeper model: is the photo a single garment? Class 1 = clothing.
+GATE_MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "clothes_gate.keras"
+GATE_THRESHOLD = 0.5   # probability_clothing >= 0.5 -> accepted. Change only this number to tune it.
+
 
 # Allowed answers for the 3 optional questions (the website sends exactly these values).
 # FastAPI rejects any other value automatically with error 422.
@@ -74,6 +83,8 @@ model = keras.models.load_model(MODEL_PATH)
 # If the file is missing, the API still works with the CNN only.
 answers_model = joblib.load(ANSWERS_MODEL_PATH) if ANSWERS_MODEL_PATH.exists() else None
 
+# Load the gatekeeper once at startup. If the file is missing, /gate accepts every photo.
+gate_model = keras.models.load_model(GATE_MODEL_PATH) if GATE_MODEL_PATH.exists() else None
 
 
 def decode_image(image_bytes: bytes) -> Image.Image:
@@ -119,6 +130,15 @@ def decode_image(image_bytes: bytes) -> Image.Image:
             status_code=400,
             detail="The file could not be read as an image. Please upload a valid JPEG, PNG or WebP.",
         ) from error
+
+async def read_upload_image(file: UploadFile) -> Image.Image:
+    """Check the file type and decode the upload into an upright RGB image."""
+    if file.content_type not in ALLOWED_CONTENT_TYPES:
+        raise HTTPException(
+            status_code=415,
+            detail="Unsupported file type. Please upload a JPEG, PNG or WebP image.",
+        )
+    return decode_image(await file.read())
 
 
 @app.get("/")
@@ -196,3 +216,62 @@ async def predict(
         "answers_used": answers_used,
         "answers_probability_reuse": answers_probability_reuse,
     }
+
+@app.post("/gate")
+async def gate(file: UploadFile = File(...)):
+    """
+    Check if the photo shows a garment, before the user spends time on the next steps.
+
+    Returns:
+        is_clothing: True if the photo is accepted.
+        probability_clothing: the model score between 0 and 1 (None if no gatekeeper is loaded).
+        checked: False if no gatekeeper is loaded, the photo is then accepted without a check.
+    """
+    image = await read_upload_image(file)
+    if gate_model is None:
+        return {"is_clothing": True, "probability_clothing": None, "checked": False}
+
+    image_array = preprocess_single_image(image)   # same resize as the training notebook
+    probability = float(gate_model.predict(image_array, verbose=0)[0][0])
+    return {
+        "is_clothing": probability >= GATE_THRESHOLD,
+        "probability_clothing": round(probability, 4),
+        "checked": True,
+    }
+
+
+
+@app.post("/cutout")
+async def cutout(
+    file: UploadFile = File(...),
+    crop: bool = Form(True),
+    transparent: bool = Form(False),
+):
+    """
+    Cut the garment out of the photo (the garment is found automatically).
+
+    Args:
+        file: The uploaded photo (JPEG, PNG or WebP).
+        crop: True (default) = the final image: the garment on a black background, cut to
+            the garment and square (the models were trained with black backgrounds).
+            False = a preview in the same frame as the photo.
+        transparent: Only for the preview (crop=False). True = the background is see-through
+            (PNG with an alpha channel, the page shows a checkerboard behind it), False (default) = black.
+
+    Returns:
+        A PNG image.
+
+    Raises:
+        HTTPException: 415 if the file type is not allowed, 400 if the photo cannot be read,
+            422 if no garment was found.
+    """
+    image = await read_upload_image(file)
+    try:
+        # GrabCut takes a moment: run it in a worker thread, so the API can answer other requests meanwhile
+        result = await run_in_threadpool(cut_out, image, crop=crop, transparent=transparent)
+    except CutoutError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+    buffer = io.BytesIO()
+    result.save(buffer, format="PNG")
+    return Response(content=buffer.getvalue(), media_type="image/png")

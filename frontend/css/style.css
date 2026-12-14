@@ -26,6 +26,7 @@
   --accent-soft: #F6E6DE;
   --card: #FFFDFA;
   --border: #E4DCCD;
+  --line: #8A8478;          /* border of unselected answers, about 3.6:1 on the card (needs 3:1) */
   --track: #EFE9DD;
   --error: #A32A1A;
   --radius: 1rem;
@@ -57,8 +58,12 @@ h1, h2, h3 {
   letter-spacing: -0.01em;
 }
 
-main { max-width: 720px; margin: 0 auto; padding: 0 20px 64px; }
-.hidden { display: none; }
+/* The bottom padding is the white space between the last section and the dark green footer */
+main { max-width: 720px; margin: 0 auto; padding: 0 20px 112px; }
+/* !important, so that hidden elements stay hidden even when another class (like .btn) sets display */
+.hidden { display: none !important; }
+/* Text for screen readers only: invisible on the page, but still read aloud */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .center { text-align: center; }
 .note { font-size: 0.9rem; color: var(--muted); }
 .error { color: var(--error); font-weight: 600; }
@@ -107,6 +112,7 @@ label:has(input:focus-visible),
 }
 .btn:hover { background: var(--green-dark); }
 .btn svg { width: 18px; height: 18px; }
+.btn[aria-busy="true"] { cursor: progress; }   /* working: keeps its normal colours, so the text stays readable */
 .btn:disabled { background: #98A39B; color: #FFFFFF; cursor: not-allowed; }
 .btn.secondary { background: transparent; color: var(--green); border: 2px solid var(--green); }
 .btn.secondary:hover { background: var(--green-soft); }
@@ -235,19 +241,58 @@ label:has(input:focus-visible),
 .loading-text { font-family: var(--serif); font-size: 1.45rem; margin: 0; }
 
 /* ---------- Result card ---------- */
-.result-head { display: flex; align-items: center; gap: 16px; }
+/* The result card gets more room around its content than the other cards */
+#result { padding: 44px; }
+@media (max-width: 480px) {
+  #result { padding: 32px 24px; }
+}
+
+/* The script moves the focus to the title, so screen readers announce the result.
+   A focus ring on a heading is not needed and looks like a stray frame. */
+#result-title:focus { outline: none; }
+
+/* Top of the card: the texts on the left, the photo on the right */
+.result-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 22px; }
+.result-main { flex: 1; min-width: 0; }   /* min-width 0 lets long words wrap instead of pushing the photo */
+.result-main h2 { margin-bottom: 12px; }
+
+/* Small square photo (also used next to the questions) */
 .thumb { width: 64px; height: 64px; border-radius: var(--radius); object-fit: cover; }
 
-.icon-circle {
+/* The photo is shown in full (contain, not cropped) on a soft sand background */
+.result-photo-wrap { position: relative; flex: none; }
+.result-photo {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 48px; height: 48px;
+  width: 120px; height: 150px;
+  border-radius: 18px;
+  background: #F4EEE2;
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.result-photo img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+/* Round badge on the lower left corner of the photo: heart (reuse) or recycle arrows */
+.badge {
+  position: absolute;
+  left: -12px; bottom: -12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px; height: 42px;
   border-radius: 50%;
   background: var(--green-soft);
   color: var(--green);
+  border: 3px solid var(--card);   /* a ring in the card colour separates it from the photo */
 }
-.icon-circle svg { width: 26px; height: 26px; }
+.badge svg { width: 22px; height: 22px; }
+
+/* Phone: the photo moves above the text and gets smaller, so the text keeps its width */
+@media (max-width: 480px) {
+  .result-top { flex-direction: column-reverse; align-items: flex-start; gap: 20px; }
+  .result-photo { width: 96px; height: 120px; }
+}
 
 .suggestion { font-weight: 600; }
 .conf-label { font-size: 0.95rem; font-weight: 600; margin: 24px 0 0; }
@@ -268,8 +313,295 @@ label:has(input:focus-visible),
 
 /* Variant for the "recycle" result */
 .result-recycle h2 { color: var(--accent); }
-.result-recycle .icon-circle { background: var(--accent-soft); color: var(--accent); }
+.result-recycle .badge { background: var(--accent-soft); color: var(--accent); }
 .result-recycle .bar-fill { background: var(--accent); }
+
+/* ---------- Gatekeeper hint (shown under the photo preview) ---------- */
+/* A friendly note on a garment tag, never a warning: the person can always continue.
+   The tag itself (.tag-holder, .tag-string, .tag-edge, .tag-body, .tag-hole) is shared with the
+   overview of the questions further down. The rules below only change what is different here. */
+.gate-hint { margin: 0 0 20px; }   /* it sits above the photo */
+.gate-hint .tag-body { padding-bottom: 24px; text-align: center; }   /* centred text, a bit more room below */
+.gate-hint h3 { font-size: 1.35rem; line-height: 1.2; margin: 0 0 8px; }
+.gate-hint p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+
+/* Terracotta, like the garments on the clothes rail, so the hint stands out.
+   Only outlines and the soft background use the colour. The text stays dark,
+   because terracotta text on the soft background would be too weak (about 4:1). */
+.gate-hint .tag-edge { background: var(--accent); }
+.gate-hint .tag-body { background: var(--accent-soft); }
+.gate-hint .tag-hole { border-color: var(--accent); }
+.gate-hint .tag-string { stroke: var(--accent); }
+
+/* The tag swings once on its string when the hint appears */
+.gate-hint .tag-holder { transform-origin: 50% 0; animation: hint-swing 0.9s ease; }
+@keyframes hint-swing {
+  0%   { transform: rotate(0); }
+  25%  { transform: rotate(-3deg); }
+  55%  { transform: rotate(2deg); }
+  80%  { transform: rotate(-1deg); }
+  100% { transform: rotate(0); }
+}
+
+/* While the hint is shown, the photo gets smaller, so hint and buttons fit on the screen */
+.gate-doubt #preview { max-height: 180px; }
+
+/* Second line under the result bar: the result from the answers alone */
+.conf-sub { margin: 0 0 12px; font-size: 0.95rem; color: var(--muted); }
+
+/* ---------- Questions: progress rail, answers and garment tag ---------- */
+/* Photo row: small preview of the photo next to a short sentence */
+.photo-row { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+.photo-row p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+.photo-row strong { display: block; color: var(--text); font-size: 1rem; }
+
+/* Progress: three hooks sit on a rail. When a question is answered, a small garment
+   drops onto its hook. The script builds the list items and sets the classes
+   current, answered and skipped. */
+.q-progress {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 44px;
+  list-style: none;
+  margin: 4px 0 36px;
+  padding: 0;
+}
+/* The rail itself: a thin line behind the hooks */
+.q-progress::before {
+  content: "";
+  position: absolute;
+  left: 6%; right: 6%;
+  top: 2px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--border);
+}
+.q-dot { position: relative; transform-origin: 50% 2px; }   /* swings from its hook */
+
+/* The hook: a small dot on the rail. Grey while waiting, green for the current
+   question, hidden once the garment hangs there. */
+.q-dot::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  width: 9px; height: 9px;
+  margin-left: -4.5px;
+  border-radius: 50%;
+  background: var(--line);
+  transition: background 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
+}
+.q-dot.current::before { background: var(--green); transform: scale(1.35); }
+.q-dot.answered::before { opacity: 0; }
+
+/* The garment: invisible at first, then it drops onto the hook with a little bounce */
+.q-dot svg {
+  display: block;
+  width: 34px; height: 56px;
+  overflow: visible;
+  opacity: 0;
+  transform: translateY(-14px) scale(0.92);
+  transform-origin: 50% 0;
+  transition: opacity 0.3s ease, transform 0.5s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.q-dot.answered svg { opacity: 1; transform: none; }
+.q-dot .hanger { fill: none; stroke: var(--text); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.q-dot .cloth { fill: none; stroke: var(--text); stroke-width: 3.5; stroke-linejoin: round; transition: fill 0.4s ease; }
+.q-dot.answered .cloth { fill: var(--tone); }   /* colour comes from --tone, set by the script */
+
+/* A short swing when the garment lands */
+.q-dot.swing { animation: hanger-swing 0.9s ease; }
+@keyframes hanger-swing {
+  0%   { transform: rotate(0); }
+  25%  { transform: rotate(-7deg); }
+  55%  { transform: rotate(5deg); }
+  80%  { transform: rotate(-2deg); }
+  100% { transform: rotate(0); }
+}
+
+/* "Question 2 of 3" above the question; centred above the overview */
+.q-count {
+  margin: 0 0 10px;
+  text-align: left;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.q-count.centered { text-align: center; }
+
+/* One question: the fieldset groups the answers for screen readers, the legend is the question */
+#questions fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+#questions legend {
+  display: block;
+  width: 100%;
+  padding: 0;
+  margin-bottom: 6px;
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: clamp(1.5rem, 4.5vw, 1.8rem);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+#questions legend:focus { outline: none; }   /* the script moves the focus here, no ring needed */
+.q-hint { margin: 0 0 14px; color: var(--muted); font-size: 0.95rem; }
+
+/* The new question or overview slides in from the right */
+.q-step.enter, .q-summary.enter { animation: q-enter 0.28s ease both; }
+@keyframes q-enter {
+  from { opacity: 0; transform: translateX(18px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Answer cards: large touch targets, the real radio button is hidden but stays usable by keyboard */
+.choices { display: grid; gap: 10px; margin-top: 14px; }
+.choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 62px;
+  padding: 12px 18px;
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  background: var(--card);
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.choice input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.choice:hover { background: var(--green-soft); border-color: var(--green); }
+.choice:has(input:focus-visible) { outline: 3px solid var(--green); outline-offset: 3px; }
+.choice .txt { display: flex; flex-direction: column; line-height: 1.3; }
+.choice strong { font-weight: 600; font-size: 1.02rem; }
+.choice small { color: var(--muted); font-size: 0.88rem; }
+
+/* Round mark on the left of each answer. The check mark draws itself when selected. */
+.mark {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px; height: 28px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.mark svg { width: 18px; height: 18px; fill: none; stroke: var(--green); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.mark path { stroke-dasharray: 20; stroke-dashoffset: 20; transition: stroke-dashoffset 0.3s ease 0.05s; }
+
+/* Selected answer: filled green with a check mark, so it does not rely on colour alone */
+.choice:has(input:checked) { background: var(--green); border-color: var(--green); color: #FAF7F2; }
+.choice:has(input:checked) small { color: #E3EBE4; }
+.choice:has(input:checked) .mark { background: #FAF7F2; border-color: #FAF7F2; }
+.choice:has(input:checked) .mark path { stroke-dashoffset: 0; }
+
+/* Short confirmation under the answers ("Noted."). Reserves its height so nothing jumps. */
+.noted {
+  min-height: 1.6em;
+  margin: 14px 0 0;
+  text-align: center;
+  color: var(--green);
+  font-size: 0.95rem;
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.noted.show { opacity: 1; }
+
+/* Navigation: Back and Next side by side, "Skip questions" as a quiet link below */
+.q-nav { display: flex; gap: 12px; margin-top: 18px; }
+.q-nav .btn { flex: 1; min-height: 52px; padding: 14px 20px; }
+.q-nav .btn.secondary { flex: 0 0 auto; }
+.q-skip {
+  display: block;
+  margin: 16px auto 0;
+  padding: 10px 14px;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--muted);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.q-skip:hover { color: var(--text); }
+
+/* ---------- Overview, styled like a garment tag ---------- */
+.q-summary { text-align: center; }
+.q-summary h3 { font-size: 1.6rem; line-height: 1.2; margin: 0 0 4px; }
+.q-summary h3:focus { outline: none; }
+.q-summary > p { margin: 0 0 6px; color: var(--muted); font-size: 0.95rem; }
+
+/* The tag: a paper tag with cut corners at the top, a punched hole and a string.
+   Two nested shapes with the same cut corners give the outline
+   (outer = line colour, inner = paper). */
+.tag-holder { position: relative; margin-top: 6px; padding-top: 58px; }
+.tag-string {
+  position: absolute;
+  top: 0; left: 50%;
+  width: 80px; height: 90px;
+  margin-left: -40px;
+  z-index: 2;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.tag-edge {
+  position: relative;
+  background: var(--line);
+  border-radius: 0 0 18px 18px;
+  padding: 2px;
+  clip-path: polygon(26px 0, calc(100% - 26px) 0, 100% 26px, 100% 100%, 0 100%, 0 26px);
+}
+.tag-body {
+  position: relative;
+  background: #FFFFFF;
+  border-radius: 0 0 16px 16px;
+  padding: 50px 22px 10px;
+  clip-path: polygon(24px 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 0 100%, 0 24px);
+  text-align: left;
+}
+.tag-hole {
+  position: absolute;
+  top: 12px; left: 50%;
+  width: 20px; height: 20px;
+  margin-left: -10px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 2px solid var(--line);
+  box-shadow: inset 0 1px 2px rgba(31, 31, 31, 0.18);
+}
+.tag { margin: 0; padding: 0; }
+
+/* One row on the tag: label and answer on the left, "Change" on the right */
+.tag-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 12px;
+  padding: 12px 0;
+  border-top: 1px dashed var(--line);
+}
+.tag-row:first-of-type { border-top: 0; }
+.tag-row dt { grid-column: 1; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.tag-row dd { grid-column: 1; margin: 0; font-family: var(--serif); font-size: 1.25rem; font-weight: 600; }
+.tag-row dd.empty { font-family: var(--sans); font-style: italic; font-weight: 400; font-size: 1rem; color: var(--muted); }
+.q-edit {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  padding: 10px 6px;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--green);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.q-edit:hover { color: var(--green-dark); }
 
 /* ---------- How it works ---------- */
 .how { margin-top: 72px; text-align: center; }
@@ -304,18 +636,152 @@ label:has(input:focus-visible),
 }
 
 
+/* Page footer: a dark green strip across the whole width (the colour of the buttons).
+   Text and links are light, so they stay readable on the dark green:
+   about 7.5:1 for the text, about 6:1 for the small note (calculated, not measured). */
 footer {
   text-align: center;
   font-size: 0.9rem;
-  color: var(--muted);
-  padding: 24px 20px 48px;
+  color: #E3EBE4;
+  background: var(--green);
+  padding: 40px 20px 48px;
 }
 
 footer p { margin: 6px 0; }
-footer a { color: var(--muted); text-decoration: underline; }
-footer a:hover { color: var(--text); }
-.footer-note { font-size: 0.85rem; }
+footer a { color: #FAF7F2; text-decoration: underline; }
+footer a:hover { color: #FFFFFF; text-decoration-thickness: 2px; }
+footer :focus-visible { outline-color: #FAF7F2; }   /* the normal green ring would disappear on green */
+.footer-note { font-size: 0.85rem; color: #C9D6CD; }
 
+
+/* ---------- Info pages: imprint, privacy policy, team and project ---------- */
+/* The page: a readable column of text under the small site header */
+.page { max-width: 760px; margin: 0 auto; padding: 24px 20px 112px; }
+.back { margin: 8px 0 28px; font-size: 0.95rem; }
+.page h1 { font-size: clamp(2.2rem, 6vw, 3.2rem); margin: 0 0 12px; }
+.page h2 { font-size: 1.5rem; margin: 44px 0 12px; }
+.page h3 { font-size: 1.15rem; margin: 26px 0 8px; }
+.page p, .page li { max-width: 68ch; }   /* about 68 characters per line are easy to read */
+.page li { margin-bottom: 6px; }
+.page .lead { font-size: 1.15rem; color: var(--muted); margin: 0 0 24px; }
+.page a, .back a { color: var(--green); text-decoration: underline; }
+.page a:hover, .back a:hover { color: var(--green-dark); text-decoration-thickness: 2px; }
+.page address { font-style: normal; }
+.updated { margin-top: 40px; font-size: 0.9rem; color: var(--muted); }
+
+/* Marks a place the owner still has to fill in. Search for "todo" in the HTML to find them all.
+   Remove the class (and the brackets) once the text is final. */
+.todo {
+  background: var(--accent-soft);
+  border-bottom: 2px dashed var(--accent);
+  border-radius: 4px;
+  padding: 0 0.3em;
+}
+
+/* Team page: four cards with a photo, a name and a role */
+.team-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; margin-top: 32px; }
+.member {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) + 12px);
+  padding: 28px;
+  box-shadow: var(--shadow-soft);
+}
+/* Round photo. Without a photo the initials are shown on a soft green background. */
+.avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 120px; height: 120px;
+  margin-bottom: 18px;
+  border-radius: 50%;
+  background: var(--green-soft);
+  color: var(--green);
+  font-family: var(--serif);
+  font-size: 2rem;
+  font-weight: 600;
+  overflow: hidden;
+}
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.member h2 { font-size: 1.4rem; margin: 0 0 4px; }
+.member .role { margin: 0 0 12px; font-weight: 600; color: var(--green); }
+.member p { margin: 0 0 10px; }
+@media (max-width: 640px) {
+  .team-grid { grid-template-columns: 1fr; }
+}
+
+/* Project page: table of the models. The wrapper scrolls sideways on narrow screens. */
+.table-wrap { overflow-x: auto; margin: 16px 0; }
+.models { width: 100%; border-collapse: collapse; min-width: 560px; }
+.models th, .models td { text-align: left; vertical-align: top; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+.models th { font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.models caption { text-align: left; font-size: 0.9rem; color: var(--muted); padding-bottom: 8px; }
+
+/* ---------- Optional step: remove the background ---------- */
+#cutout-title:focus { outline: none; }   /* the script moves the focus here, no ring needed */
+#cutout-title, .cutout-hint { text-align: center; }
+.cutout-hint { margin: 0 0 18px; color: var(--muted); }
+
+/* The picture above the headline: a garment on a hanger in a framed tile with a checkerboard behind it
+   (the checkerboard means "no background"). The small green sparkle at the corner is the one from the button. */
+.cutout-art {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 128px;
+  height: 128px;
+  margin: 0 auto 18px;
+  border: 2px solid var(--green);
+  border-radius: 32px;
+  background: #FFFFFF conic-gradient(#EAE4D8 25%, #FFFFFF 0 50%, #EAE4D8 0 75%, #FFFFFF 0) 0 0 / 16px 16px;
+  box-shadow: 0 12px 26px -14px rgba(33, 58, 45, 0.55);
+}
+.cutout-art .hanger { fill: none; stroke: var(--text); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.cutout-art .cloth { fill: var(--accent-soft); stroke: var(--text); stroke-width: 3.2; stroke-linejoin: round; }
+.cutout-spark {
+  position: absolute;
+  top: -12px;
+  right: -12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: 3px solid var(--card);
+  border-radius: 50%;
+  background: var(--green);
+  color: #FAF7F2;
+}
+.cutout-spark svg { width: 18px; height: 18px; }
+
+/* The board: the photo, and the preview exactly on top of it */
+.board {
+  position: relative;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  line-height: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--track);
+  border: 1px solid var(--border);
+}
+.board img { display: block; max-width: 100%; max-height: 380px; }   /* small enough that the button below is visible without scrolling */
+@media (max-width: 640px) { .board img { max-height: 340px; } }
+.board .board-result { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }   /* exactly on top of the photo */
+/* As soon as the preview is there, the board shows a checkerboard behind the garment (as in Canva):
+   the original photo is hidden (it keeps its space) and the transparent parts of the preview let the checkerboard through.
+   The analysis itself gets the garment on a black background. */
+.board.has-preview { background: #FFFFFF conic-gradient(#D5D5D5 25%, #FFFFFF 0 50%, #D5D5D5 0 75%, #FFFFFF 0) 0 0 / 20px 20px; }
+.board.has-preview #board-photo { visibility: hidden; }
+/* While the API works, the photo is shown a little paler */
+.board.working #board-photo { opacity: 0.6; transition: opacity 0.2s; }
+
+.cutout-status { min-height: 1.6em; margin: 12px 0 14px; text-align: center; color: var(--green); font-weight: 600; font-size: 0.95rem; }
+.cutout-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 12px; }
+.cutout-links .q-skip { margin-top: 12px; }
 
 /* ---------- Clothes rail ---------- */
 .rail {
@@ -378,4 +844,7 @@ footer a:hover { color: var(--text); }
   .scan-line, .dots span, .fade-in { animation: none; }
   .rail-track.is-running, .garment { animation: none; }
   .bar-fill, .btn { transition: none; }
+  /* The question flow: no sliding, bouncing or swinging */
+  .q-step.enter, .q-summary.enter, .q-dot.swing, .gate-hint .tag-holder { animation: none; }
+  .q-dot::before, .q-dot svg, .q-dot .cloth, .choice, .mark, .mark path, .noted { transition: none; }
 }
