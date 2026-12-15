@@ -263,11 +263,12 @@ async def garment_type(file: UploadFile = File(...)):
     Returns:
         garment_type: the best type, or None if the model is less than GARMENT_TYPE_MIN_CONFIDENCE sure.
         confidence: the score of the best type between 0 and 1 (None if no model is loaded).
+        types: all type names the model knows (the website offers them if the guess is not right).
         checked: False if the model is not loaded.
     """
     image = await read_upload_image(file)
     if garment_type_model is None:
-        return {"garment_type": None, "confidence": None, "checked": False}
+        return {"garment_type": None, "confidence": None, "types": [], "checked": False}
 
     # Cut the garment out first (the model learned from cut-out garments). No garment found: use the original photo.
     try:
@@ -283,6 +284,7 @@ async def garment_type(file: UploadFile = File(...)):
     return {
         "garment_type": garment_type_classes[best] if confidence >= GARMENT_TYPE_MIN_CONFIDENCE else None,
         "confidence": round(confidence, 4),
+        "types": garment_type_classes,
         "checked": True,
     }
 

@@ -105,6 +105,7 @@
         <img id="preview" alt="Preview of the selected garment photo">
       </div>
 
+
       <!-- Error message (wrong file type, server problem). Read aloud by screen readers. -->
       <p id="error" class="error hidden" role="alert"></p>
 
@@ -130,7 +131,7 @@
         <span class="cutout-spark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg></span>
       </div>
       <h2 id="cutout-title" tabindex="-1">Remove the background</h2>
-      <p class="cutout-hint">Our model learned from garments without a background, so it works better without one. You can also skip this step.</p>
+      <p class="cutout-hint">Our model looks at the garment itself, so it works better without the background. You can also skip this step.</p>
 
       <!-- The photo, and the preview from the API exactly on top of it (the background is see-through) -->
       <div class="board" id="board">
@@ -161,6 +162,30 @@
       <div class="photo-row">
         <img id="q-thumb" class="thumb" alt="Your garment photo">
         <p><strong>Your photo</strong>Three optional questions about what the photo cannot show.</p>
+      </div>
+
+      <div id="garment-type" class="garment-type hidden">
+        <!-- above the questions: the guess (after a choice: the chosen type) on a small plain tag.
+             No hole and no circle, so it cannot be mistaken for an answer button. -->
+        <div id="type-tag" class="type-tag" role="status">
+          <span class="type-edge"><span class="type-body">
+            <span class="type-text">
+              <span id="type-label" class="type-label">We think this is</span>
+              <span id="type-value" class="type-value"></span>
+            </span>
+            <button type="button" id="type-change" class="type-link">Not right? Change</button>
+          </span></span>
+        </div>
+        <p id="type-noted" class="type-noted hidden" role="status">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+          Noted.
+        </p>
+        <!-- the person picks the right type -->
+        <div id="type-pick" class="type-pick hidden" role="group" aria-labelledby="type-pick-title">
+          <p id="type-pick-title" class="type-label">What is it?</p>
+          <div id="type-chips" class="type-chips"></div>
+          <button type="button" id="type-cancel" class="type-link">Cancel</button>
+        </div>
       </div>
 
       <!-- Progress: three small garments on a rail, built by the script -->
@@ -230,6 +255,8 @@
       <div class="bar" aria-hidden="true"><div id="bar-fill" class="bar-fill"></div></div>
       <!-- Only shown when the answers were used: the result from the answers alone -->
       <p id="result-answers" class="conf-sub hidden"></p>
+      <!-- What was analysed: the garment without background, or the original photo (set by the script) -->
+      <p id="result-photo-note" class="conf-sub"></p>
       <!-- Note about the estimate, and the button to start again -->
       <p class="note">This is an AI estimate based on a photo and can be wrong.</p>
       <div class="actions"><button id="again" class="btn secondary">Check another garment</button></div>

@@ -41,6 +41,16 @@ const result = $("result");
 const questions = $("questions");
 const gateHint = $("gate-hint");
 const uploadActions = $("upload-actions");   // holds the Continue and Remove buttons
+const garmentTypeEl = $("garment-type");   // the box above the questions: which type of garment
+const typeTagEl = $("type-tag");
+const typeLabelEl = $("type-label");
+const typeValueEl = $("type-value");
+const typeChangeBtn = $("type-change");
+const typeNotedEl = $("type-noted");
+const typePickEl = $("type-pick");
+const typeChipsEl = $("type-chips");
+const typeCancelBtn = $("type-cancel");
+
 
 // State of the page
 let selectedFile = null;   // the photo the person has chosen (null = none yet)
@@ -64,6 +74,16 @@ function clearError() {
 }
 
 /**
+ * The picture the page shows after the background step: what the person chose.
+ * Background removed = the garment without background (the preview they saw and accepted),
+ * step skipped = the original photo. So the page never jumps back to the background they just removed.
+ * @returns {string} the address of the picture
+ */
+function shownPhotoSrc() {
+  return cutoutFile && previewUrl ? previewUrl : preview.src;
+}
+
+/**
  * Take a chosen photo: check its type, show the preview and ask the gatekeeper in the background.
  * @param {File} file - the photo from the file input or from drag and drop
  */
@@ -81,7 +101,9 @@ function setFile(file) {
   removeBtn.classList.remove("hidden");
   continueBtn.disabled = false;
   clearGateDoubt();
+  clearGarmentType();
   gatePromise = checkGate(file);   // runs in the background, Continue waits for it if needed
+  checkGarmentType(file, gateToken);
 }
 
 /** Go back to the start: forget the photo and the answers and show the upload card again. */
@@ -95,9 +117,11 @@ function resetAll() {
   continueBtn.disabled = true;
   gateToken += 1;                 // ignore a gatekeeper answer that is still on its way
   clearGateDoubt();
+  clearGarmentType();
   resetQuestions();
   resetCutout();
   cutoutCard.classList.add("hidden");
+
   questions.classList.add("hidden");
   result.classList.add("hidden");
   loading.classList.add("hidden");
@@ -116,7 +140,7 @@ async function analyse() {
   uploadCard.classList.add("hidden");
   questions.classList.add("hidden");
   loading.classList.remove("hidden");
-  $("scan-img").src = preview.src;
+  $("scan-img").src = shownPhotoSrc();
   slowHint.classList.add("hidden");
   slowTimer = setTimeout(() => slowHint.classList.remove("hidden"), SLOW_HINT_MS);
 
@@ -156,7 +180,11 @@ function showResult(data) {
   const bar = $("bar-fill");
 
   result.classList.toggle("result-recycle", !isReuse);
-  $("result-thumb").src = preview.src;
+  $("result-thumb").src = shownPhotoSrc();
+  // Say what was analysed, so the background step does not look pointless
+  $("result-photo-note").textContent = cutoutFile
+    ? "Analysed with the background removed."
+    : "Analysed with your original photo.";
   $("result-icon").innerHTML = isReuse ? ICONS.reuse : ICONS.recycle;
   $("result-title").textContent = isReuse
     ? "This garment looks suitable for reuse"
@@ -255,6 +283,88 @@ function clearGateDoubt() {
   removeBtn.classList.add("secondary");
   uploadActions.append(removeBtn);
 }
+
+// ---------- Garment type: "We think this is ..." ----------
+let typeGuess = null;     // what the model guessed for this photo (null = no hint)
+let typeOptions = [];     // all type names from the API, for "Not right? Change"
+let typeChoice = null;    // the type the person chose instead (null = none)
+
+/**
+ * Ask the API (POST /garment_type) which type of garment the photo shows, and show the guess above the questions.
+ * The API only names a type when it is sure enough (otherwise garment_type is null).
+ * It is shown only if the photo check has no doubt. This is only a hint, so every problem is ignored.
+ * @param {File} file - the chosen photo
+ * @param {number} myToken - the photo counter at the time of the call, a late answer for an old photo is ignored
+ */
+async function checkGarmentType(file, myToken) {
+  try {
+    const formData = new FormData();
+    formData.append("file", file);
+    const response = await fetch(`${API_URL}/garment_type`, { method: "POST", body: formData });
+    if (!response.ok) return;                  // e.g. an older API without /garment_type: nothing shown
+    const data = await response.json();
+    await gatePromise;                         // wait for the photo check, so we know if it has doubts
+    if (myToken !== gateToken || gateDoubt) return;
+    if (data.checked && data.garment_type) {
+      typeGuess = data.garment_type;
+      typeOptions = Array.isArray(data.types) ? data.types : [data.garment_type];
+      typeChoice = null;
+      showGarmentType("guess");
+    }
+  } catch (error) {
+    // Network problem: nothing shown
+  }
+}
+
+/**
+ * Show the garment type box.
+ * @param {"guess"|"pick"|"chosen"} mode - the model's guess, the person picks, or the person's choice
+ */
+function showGarmentType(mode) {
+  garmentTypeEl.classList.remove("hidden");
+  typeTagEl.classList.toggle("hidden", mode === "pick");
+  typePickEl.classList.toggle("hidden", mode !== "pick");
+  typeNotedEl.classList.toggle("hidden", mode !== "chosen");
+  if (mode === "pick") {
+    const current = typeChoice || typeGuess;
+    typeChipsEl.replaceChildren(...typeOptions.map((name) => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "type-chip";
+      chip.textContent = name;
+      chip.setAttribute("aria-pressed", String(name === current));
+      chip.addEventListener("click", () => chooseGarmentType(name));
+      return chip;
+    }));
+    (typeChipsEl.querySelector('[aria-pressed="true"]') || typeChipsEl.firstElementChild)?.focus();
+    return;
+  }
+  typeLabelEl.textContent = mode === "chosen" ? "You chose" : "We think this is";
+  typeValueEl.textContent = mode === "chosen" ? typeChoice : typeGuess;
+}
+
+/** The person picked a type from the list. */
+function chooseGarmentType(name) {
+  typeChoice = name;
+  showGarmentType("chosen");
+  typeChangeBtn.focus();
+}
+
+typeChangeBtn.addEventListener("click", () => showGarmentType("pick"));
+typeCancelBtn.addEventListener("click", () => {
+  showGarmentType(typeChoice ? "chosen" : "guess");
+  typeChangeBtn.focus();
+});
+
+/** Hide the garment type box and forget the guess and the choice. */
+function clearGarmentType() {
+  garmentTypeEl.classList.add("hidden");
+  typeGuess = null;
+  typeChoice = null;
+  typeOptions = [];
+  typeChipsEl.replaceChildren();
+}
+
 
 /**
  * Continue button: the questions only start when the gatekeeper has no doubt.
@@ -472,7 +582,7 @@ function go(step, fromSummary, focus) {
 
 /** Leave the photo card and start the questions (called by the Continue button). */
 function showQuestions() {
-  $("q-thumb").src = preview.src;
+  $("q-thumb").src = shownPhotoSrc();
   uploadCard.classList.add("hidden");
   questions.classList.remove("hidden");
   go(0, false, true);

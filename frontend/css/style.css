@@ -295,6 +295,28 @@ label:has(input:focus-visible),
 }
 
 .suggestion { font-weight: 600; }
+/* ---------- Garment type: "We think this is ..." (a small garment tag under the photo) ---------- */
+.garment-type { margin: 0 0 18px; animation: type-in 0.3s ease both; }   /* above the questions, fades in when the guess is there */
+@keyframes type-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.type-tag { max-width: 440px; margin: 0 auto; }
+.type-edge { display: block; background: var(--line); padding: 2px; clip-path: polygon(22px 0, 100% 0, 100% 100%, 22px 100%, 0 calc(100% - 22px), 0 22px); }
+.type-body { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #FFFFFF; padding: 10px 12px 10px 36px; min-height: 78px; clip-path: polygon(20px 0, 100% 0, 100% 100%, 20px 100%, 0 calc(100% - 20px), 0 20px); }
+.type-text { display: flex; flex-direction: column; line-height: 1.2; }
+.type-label { margin: 0; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.type-value { font-family: var(--serif); font-size: 1.75rem; font-weight: 600; margin-top: 2px; }
+.type-link { background: none; border: 0; font: inherit; font-size: 0.95rem; color: var(--green); text-decoration: underline; cursor: pointer; padding: 10px 6px; min-height: 44px; }
+.type-link:hover { color: var(--green-dark); }
+.type-noted { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 6px 0 0; color: var(--green); font-size: 0.95rem; font-weight: 500; }
+.type-pick { max-width: 520px; margin: 0 auto; text-align: center; }
+.type-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 10px 0 4px; }
+.type-chip { font: inherit; font-size: 1rem; min-height: 44px; padding: 8px 18px; border-radius: 999px; border: 2px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; }
+.type-chip:hover { background: var(--green-soft); }
+.type-chip[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #FAF7F2; }
+.type-chip[aria-pressed="true"]::before { content: "\2713\00a0"; }
+@media (max-width: 480px) {
+  .type-body { flex-wrap: wrap; padding-left: 32px; }
+  .type-value { font-size: 1.5rem; }
+}
 .conf-label { font-size: 0.95rem; font-weight: 600; margin: 24px 0 0; }
 
 .bar { background: var(--track); border-radius: 999px; height: 14px; overflow: hidden; margin: 10px 0 12px; }
@@ -845,6 +867,6 @@ footer :focus-visible { outline-color: #FAF7F2; }   /* the normal green ring wou
   .rail-track.is-running, .garment { animation: none; }
   .bar-fill, .btn { transition: none; }
   /* The question flow: no sliding, bouncing or swinging */
-  .q-step.enter, .q-summary.enter, .q-dot.swing, .gate-hint .tag-holder { animation: none; }
+  .q-step.enter, .q-summary.enter, .q-dot.swing, .gate-hint .tag-holder, .garment-type { animation: none; }
   .q-dot::before, .q-dot svg, .q-dot .cloth, .choice, .mark, .mark path, .noted { transition: none; }
 }
