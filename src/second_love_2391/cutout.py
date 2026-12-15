@@ -150,7 +150,9 @@ def cut_out(image, crop=True, transparent=False):
     Raises:
         CutoutError: if no garment was found.
     """
+    cv2.setRNGSeed(0)                                      # GrabCut starts with random colour clusters: a fixed seed makes the cut-out repeatable
     small = image.convert("RGB")
+
     small.thumbnail((MAX_SIDE, MAX_SIDE))                  # keeps the proportions
     rgb = np.asarray(small)
     bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)             # OpenCV uses the order blue, green, red
