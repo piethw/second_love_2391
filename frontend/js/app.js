@@ -339,7 +339,7 @@ function showGarmentType(mode) {
     (typeChipsEl.querySelector('[aria-pressed="true"]') || typeChipsEl.firstElementChild)?.focus();
     return;
   }
-  typeLabelEl.textContent = mode === "chosen" ? "You chose" : "We think this is";
+  typeLabelEl.textContent = mode === "chosen" ? "You chose" : "We think the category is";
   typeValueEl.textContent = mode === "chosen" ? typeChoice : typeGuess;
 }
 
