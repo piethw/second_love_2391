@@ -12,6 +12,10 @@ training code.
 """
 
 import io
+import json
+
+import numpy as np
+
 from pathlib import Path
 from typing import Literal, Optional
 
@@ -54,6 +58,11 @@ THRESHOLD = 0.5
 GATE_MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "clothes_gate.keras"
 GATE_THRESHOLD = 0.5   # probability_clothing >= 0.5 -> accepted. Change only this number to tune it.
 
+# Garment type model: which of 17 types is it (EfficientNetB1, input 240x240, pixel values 0-255).
+GARMENT_TYPE_MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "effnetb1_garment_type_classifier.keras"
+GARMENT_TYPE_CLASSES_PATH = Path(__file__).resolve().parents[1] / "models" / "classes.json"
+GARMENT_TYPE_SIZE = 240
+GARMENT_TYPE_MIN_CONFIDENCE = 0.8   # below this the website shows nothing. Change only this number to tune it.
 
 # Allowed answers for the 3 optional questions (the website sends exactly these values).
 # FastAPI rejects any other value automatically with error 422.
@@ -86,6 +95,12 @@ answers_model = joblib.load(ANSWERS_MODEL_PATH) if ANSWERS_MODEL_PATH.exists() e
 # Load the gatekeeper once at startup. If the file is missing, /gate accepts every photo.
 gate_model = keras.models.load_model(GATE_MODEL_PATH) if GATE_MODEL_PATH.exists() else None
 
+# Load the garment type model once at startup. If a file is missing, /garment_type answers "not checked".
+garment_type_model = None
+garment_type_classes = None
+if GARMENT_TYPE_MODEL_PATH.exists() and GARMENT_TYPE_CLASSES_PATH.exists():
+    garment_type_model = keras.models.load_model(GARMENT_TYPE_MODEL_PATH)
+    garment_type_classes = json.loads(GARMENT_TYPE_CLASSES_PATH.read_text())
 
 def decode_image(image_bytes: bytes) -> Image.Image:
     """
@@ -240,6 +255,38 @@ async def gate(file: UploadFile = File(...)):
     }
 
 
+@app.post("/garment_type")
+async def garment_type(file: UploadFile = File(...)):
+    """
+    Say which type of garment the photo shows (17 types).
+
+    Returns:
+        garment_type: the best type, or None if the model is less than GARMENT_TYPE_MIN_CONFIDENCE sure.
+        confidence: the score of the best type between 0 and 1 (None if no model is loaded).
+        types: all type names the model knows (the website offers them if the guess is not right).
+        checked: False if the model is not loaded.
+    """
+    image = await read_upload_image(file)
+    if garment_type_model is None:
+        return {"garment_type": None, "confidence": None, "types": [], "checked": False}
+
+    # Cut the garment out first (the model learned from cut-out garments). No garment found: use the original photo.
+    try:
+        prepared = await run_in_threadpool(cut_out, image, crop=True)
+    except CutoutError:
+        prepared = image
+
+    prepared = prepared.convert("RGB").resize((GARMENT_TYPE_SIZE, GARMENT_TYPE_SIZE))
+    x = np.asarray(prepared, dtype="float32")[None]     # shape (1, 240, 240, 3), values 0-255
+    probabilities = garment_type_model.predict(x, verbose=0)[0]
+    best = int(np.argmax(probabilities))
+    confidence = float(probabilities[best])
+    return {
+        "garment_type": garment_type_classes[best] if confidence >= GARMENT_TYPE_MIN_CONFIDENCE else None,
+        "confidence": round(confidence, 4),
+        "types": garment_type_classes,
+        "checked": True,
+    }
 
 @app.post("/cutout")
 async def cutout(
