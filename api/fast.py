@@ -50,15 +50,19 @@ MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "effnet_b0_export_
 
 
 # The model returns the probability of class 1. Class names: 0 = recycle, 1 = reuse.
-# (reuse includes export, see the data cleaning notes of the team)
 CLASS_NAMES = {0: "recycle", 1: "reuse"}
-THRESHOLD = 0.5
+
+# The final result is decided on the combined score of the photo and the answers.
+# A score of DECISION_THRESHOLD or higher means "reuse". Change only these two numbers to tune it.
+PHOTO_WEIGHT = 0.5          # the answers get 1 - PHOTO_WEIGHT
+DECISION_THRESHOLD = 0.6
+
 
 # Gatekeeper model: is the photo a single garment? Class 1 = clothing.
 GATE_MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "clothes_gate.keras"
 GATE_THRESHOLD = 0.5   # probability_clothing >= 0.5 -> accepted. Change only this number to tune it.
 
-# Garment type model: which of 17 types is it (EfficientNetB1, input 240x240, pixel values 0-255).
+## Garment type model: which of 5 categories is it (EfficientNetB1, input 240x240, pixel values 0-255).
 GARMENT_TYPE_MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "effnetb1_garment_type_classifier.keras"
 GARMENT_TYPE_CLASSES_PATH = Path(__file__).resolve().parents[1] / "models" / "classes.json"
 GARMENT_TYPE_SIZE = 240
@@ -179,8 +183,11 @@ async def predict(
         stains: Optional stains level (none, minor, major, not_sure).
 
     Returns:
-        The filename, the predicted label ("reuse" or "recycle") and the
-        probability for reuse (a value between 0 and 1).
+        The filename, the final label ("reuse" or "recycle") and the combined score.
+        The label is decided on the score: the photo and the answers count 50/50
+        (only the photo if no question was answered), and DECISION_THRESHOLD or
+        higher means reuse. The probability of the photo model and the one of the
+        answers model are returned too.
 
     Raises:
         HTTPException: 415 if the file type is not allowed,
@@ -200,12 +207,10 @@ async def predict(
     # Resize, normalise and add the batch dimension: shape (1, 224, 224, 3)
     image_array = preprocess_single_image(image)
 
-
     # Ask the model: it returns one value per image, the probability of class 1 (reuse)
     probability_reuse = float(model.predict(image_array, verbose=0)[0][0])
-    label = CLASS_NAMES[1] if probability_reuse >= THRESHOLD else CLASS_NAMES[0]
 
-        # True if the user answered at least one question
+    # True if the user answered at least one question
     answered = any(a is not None for a in (condition, pilling, stains))
 
     # Result from the 3 answers. Skipped questions count as "not_sure".
@@ -223,14 +228,23 @@ async def predict(
     # True only if the answers were really taken into account
     answers_used = answers_probability_reuse is not None
 
+    # Combine the photo and the answers. Without answers, only the photo counts.
+    if answers_used:
+        score = PHOTO_WEIGHT * probability_reuse + (1 - PHOTO_WEIGHT) * answers_probability_reuse
+    else:
+        score = probability_reuse
+    label = CLASS_NAMES[1] if score >= DECISION_THRESHOLD else CLASS_NAMES[0]
 
     return {
         "filename": file.filename,
-        "label": label,
-        "probability_reuse": round(probability_reuse, 4),
+        "label": label,                                    # final result, decided on the combined score
+        "score": round(score, 4),                          # combined score between 0 and 1
+        "probability_reuse": round(probability_reuse, 4),  # photo model alone
         "answers_used": answers_used,
-        "answers_probability_reuse": answers_probability_reuse,
+        "answers_probability_reuse": answers_probability_reuse,   # answers model alone
     }
+
+
 
 @app.post("/gate")
 async def gate(file: UploadFile = File(...)):
@@ -258,7 +272,8 @@ async def gate(file: UploadFile = File(...)):
 @app.post("/garment_type")
 async def garment_type(file: UploadFile = File(...)):
     """
-    Say which type of garment the photo shows (17 types).
+        Say which type of garment the photo shows (one of 5 categories).
+
 
     Returns:
         garment_type: the best type, or None if the model is less than GARMENT_TYPE_MIN_CONFIDENCE sure.

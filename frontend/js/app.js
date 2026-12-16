@@ -170,14 +170,12 @@ async function analyse() {
 
 /**
  * Fill the result card with the answer of the API and show it.
- * @param {{label: string, probability_reuse: number, answers_used: boolean,
- *          answers_probability_reuse: (number|null)}} data - the JSON from /predict
+ * The API has already combined the photo and the answers, so the page only shows its decision.
+ * @param {{label: string, score: number}} data - the JSON from /predict
  */
 function showResult(data) {
   loading.classList.add("hidden");
-  const percent = Math.round(data.probability_reuse * 100);
   const isReuse = data.label === "reuse";
-  const bar = $("bar-fill");
 
   result.classList.toggle("result-recycle", !isReuse);
   $("result-thumb").src = shownPhotoSrc();
@@ -195,25 +193,18 @@ function showResult(data) {
   $("result-suggestion").textContent = isReuse
     ? "Donate it, resell it or swap it with a friend."
     : "Take it to a textile recycling point near you.";
-  $("result-confidence").textContent = `Confidence for reuse: ${percent} %`;
 
-  // Only shown when the answers were really used by the API
-  const answersLine = $("result-answers");
-  if (data.answers_used && data.answers_probability_reuse !== null) {
-    answersLine.textContent = `Based on your answers alone: ${Math.round(data.answers_probability_reuse * 100)} %`;
-    answersLine.classList.remove("hidden");
-  } else {
-    answersLine.classList.add("hidden");
-  }
+  // One statement only: the confidence line, the bar and the answers line are not shown any more
+  $("result-confidence").classList.add("hidden");
+  $("result-answers").classList.add("hidden");
+  $("bar-fill").parentElement.classList.add("hidden");
 
-  // Reset the bar, show the card, then let the bar grow
-  bar.style.width = "0";
   result.classList.remove("hidden", "fade-in");
   void result.offsetWidth; // restart the animation
   result.classList.add("fade-in");
-  requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = `${percent}%`; }));
   $("result-title").focus();
 }
+
 
 // Connect the buttons and the drop zone to the functions above
 fileInput.addEventListener("change", () => setFile(fileInput.files[0]));
