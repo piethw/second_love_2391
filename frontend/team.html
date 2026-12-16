@@ -10,64 +10,204 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <!-- TODO (search for class "todo"): fill in the roles, texts and photos of the four team members.
-       PHOTOS: a photo of a person may only be published with the clear consent of that person.
-       Put the files into a new folder frontend/img/ (for example img/pierre.jpg, about 400 x 400
-       pixels, a few hundred KB at most) and replace the <div class="avatar"> of the person by:
-         <div class="avatar"><img src="img/pierre.jpg" alt="Portrait of Pierre"></div>
-       Every person named here also has personal data on this page: get the OK of each person
-       before the page goes online. -->
+  <!-- Photos: a photo of a person may only be published with the clear consent of that person.
+       The files are in img/ (600 x 600 pixels, WebP). Every person named here also has personal
+       data on this page, so each person has to agree to the text and the photo. -->
   <main class="page">
     <!-- Link back to the app, for people who opened this page directly (the browser back button then has nowhere to go) -->
     <p class="back"><a href="index.html">&larr; Back to the app</a></p>
 
     <h1>The team</h1>
-    <p class="lead"><span class="todo">[Two or three sentences about the team: who we are, where we met and what we wanted to build together.]</span></p>
+    <p class="lead">We are four students of the Le Wagon Data Science and AI Bootcamp. In the last weeks of the course we built Second Love together: an app that looks at the photo of a second-hand garment and helps you decide whether to wear it again or to recycle it. Select "Read more" to see each person's background, work and challenges.</p>
 
-    <!-- Four cards. Each one: photo (or initials), name, role and a few sentences about the work. -->
+    <!-- Four cards. Each one: photo, name, role and a button that opens the pop-up with the full text. -->
     <div class="team-grid">
 
       <!-- Member 1 -->
       <article class="member">
-        <div class="avatar" aria-hidden="true">P</div>
+        <div class="avatar"><img src="img/pierre.webp" alt="Portrait of Pierre" width="600" height="600"></div>
         <h2>Pierre</h2>
-        <p class="role"><span class="todo">[Role]</span></p>
-        <p><span class="todo">[What this person did in the project.]</span></p>
+        <p class="role">Idea, product and model training</p>
+        <button type="button" class="member-open" data-open="member-pierre" aria-haspopup="dialog" aria-label="Read more about Pierre">Read more</button>
       </article>
 
       <!-- Member 2 -->
       <article class="member">
-        <div class="avatar" aria-hidden="true">A</div>
+        <div class="avatar"><img src="img/andrea.webp" alt="Portrait of Andrea" width="600" height="600"></div>
         <h2>Andrea</h2>
-        <p class="role"><span class="todo">[Role]</span></p>
-        <p><span class="todo">[What this person did in the project.]</span></p>
+        <p class="role">Machine learning and garment-type CNN</p>
+        <button type="button" class="member-open" data-open="member-andrea" aria-haspopup="dialog" aria-label="Read more about Andrea">Read more</button>
       </article>
 
       <!-- Member 3 -->
       <article class="member">
-        <div class="avatar" aria-hidden="true">J</div>
-        <h2>Jaroslav</h2>
-        <p class="role"><span class="todo">[Role]</span></p>
-        <p><span class="todo">[What this person did in the project.]</span></p>
+        <div class="avatar"><img src="img/jaroslaw.webp" alt="Portrait of Jaroslaw" width="600" height="600"></div>
+        <h2>Jaroslaw</h2>
+        <p class="role">Data pipeline and models</p>
+        <button type="button" class="member-open" data-open="member-jaroslaw" aria-haspopup="dialog" aria-label="Read more about Jaroslaw">Read more</button>
       </article>
 
-      <!-- Member 4: Desiree, last. A first draft from the work in the project, please check and complete -->
+      <!-- Member 4: Desiree, last -->
       <article class="member">
-        <div class="avatar" aria-hidden="true">DK</div>
-        <h2>Desiree Kaidi</h2>
-        <p class="role"><span class="todo">[Role, for example: Gatekeeper model and web app]</span></p>
-        <p><span class="todo">[Draft, please check: built the gatekeeper that checks whether a photo shows a single garment, designed and built the web app (photo, questions, garment tag, result) and connected it to the API.]</span></p>
+        <div class="avatar"><img src="img/desiree.webp" alt="Portrait of Desiree" width="600" height="600"></div>
+        <h2>Desiree</h2>
+        <p class="role">Garment check model, API and web app</p>
+        <button type="button" class="member-open" data-open="member-desiree" aria-haspopup="dialog" aria-label="Read more about Desiree">Read more</button>
       </article>
     </div>
 
     <h2>Thanks</h2>
-    <p><span class="todo">[Optional: thank the teachers, mentors and everyone who helped.]</span></p>
+    <p>Thank you to our teacher Vlad, and to all the other teachers and mentors who supported us along the way.</p>
   </main>
+
+  <!-- Pop-ups: one dialog per person. The text of each person is shown as it was written by that person. -->
+
+  <dialog class="member-dialog" id="member-pierre" aria-labelledby="member-pierre-title">
+    <div class="dialog-head">
+      <img class="dialog-photo" src="img/pierre.webp" alt="" width="96" height="96">
+      <div>
+        <h2 id="member-pierre-title">Pierre</h2>
+        <p class="role">Idea, product and model training</p>
+      </div>
+      <button type="button" class="member-close">Close</button>
+    </div>
+    <div class="dialog-body">
+      <section>
+        <h3 class="team-tag">Background</h3>
+        <p>For the past 25 years, I have worked across Europe, guiding clients through successive waves of digital transformation: the internet, e-commerce, social media and now AI. My first assignments were within large corporations, before setting up my own practice in London, Paris and Amsterdam. Today, I conceive new products and companies with a strong AI component. I decided to join Le Wagon’s Data Science and AI bootcamp to deepen my understanding and build my technical skills.</p>
+      </section>
+      <section>
+        <h3 class="team-tag">What I did</h3>
+        <p>I came up with the idea of Second Love: upload a photograph of a second-hand garment to help assess its condition, identify its defects and suggest where it should go next. I pitched it to the team, and they liked it. I did not know what final form it would take – that is the real secret of what we ended up creating – but I did see its potential to show what we have learnt in the last 9 weeks, and for a useful application for both business and society.</p>
+      </section>
+      <section>
+        <h3 class="team-tag">Problems</h3>
+        <p>The first challenge was finding the right dataset: available, large enough to train a model, and light enough for our computers and online GPUs. Testing several pre-trained models to find the most suitable one also took time, with long waits for each training run. We then had to adjust the data and parameters to improve the results.</p>
+      </section>
+      <section>
+        <h3 class="team-tag">Solution</h3>
+        <p>Only one recipe: team work and communication. And of course, the talents and complementary skills of an exceptional group of people, to build the right and swift API, filter and adapt the dataset to our needs, to code, train the models, deliver predictions and ultimately create a fabulous MVP.</p>
+      </section>
+    </div>
+  </dialog>
+
+  <dialog class="member-dialog" id="member-andrea" aria-labelledby="member-andrea-title">
+    <div class="dialog-head">
+      <img class="dialog-photo" src="img/andrea.webp" alt="" width="96" height="96">
+      <div>
+        <h2 id="member-andrea-title">Andrea</h2>
+        <p class="role">Machine learning and garment-type CNN</p>
+      </div>
+      <button type="button" class="member-close">Close</button>
+    </div>
+    <div class="dialog-body">
+      <section>
+        <h3 class="team-tag">Background</h3>
+        <p>My path has taken me from the lab to business, and now to AI. Originally from Luxembourg, I trained in biological sciences and worked across systems biology and neuroscience, before moving into business because I loved working with people. A master’s in science and business management and an interesting internship at Entalpic, a startup in material discovery, sparked my interest in AI, which led me to Le Wagon’s Data Science and AI bootcamp. Today, I help teams automate their processes and understand how AI works. I still love science, and its analytical mindset remains my greatest strength.</p>
+      </section>
+      <section>
+        <h3 class="team-tag">What I did</h3>
+        <p>On Second Love, I built the machine learning model that predicts whether a garment should be reused or recycled. I also built the CNN that recognises the garment type from a photo.</p>
+      </section>
+      <section>
+        <h3 class="team-tag">Problems</h3>
+        <p>The dataset was the biggest challenge for the whole project, and it wasn’t easy to crack. As a team, we even found and fixed data leakage in the original dataset. For the reuse-or-recycle model, the data was sparse and needed a lot of cleaning before it could be used. For the CNN, there were over 30 garment types, and many were very similar, like trousers and jeans or sweaters and hoodies. The model kept confusing them.</p>
+      </section>
+      <section>
+        <h3 class="team-tag">Solution</h3>
+        <p>We cleaned and restructured the data step by step until we could trust it. For the CNN, I stopped trying to make the model separate garments that are nearly identical. Instead, I regrouped them into 5 clear categories that suit what the product needs. This raised accuracy on unseen garments from 72% to 87%. None of this would have been possible without a great team: everyone brought different skills, and together they made the difference.</p>
+      </section>
+    </div>
+  </dialog>
+
+  <dialog class="member-dialog" id="member-jaroslaw" aria-labelledby="member-jaroslaw-title">
+    <div class="dialog-head">
+      <img class="dialog-photo" src="img/jaroslaw.webp" alt="" width="96" height="96">
+      <div>
+        <h2 id="member-jaroslaw-title">Jaroslaw</h2>
+        <p class="role">Data pipeline and models</p>
+      </div>
+      <button type="button" class="member-close">Close</button>
+    </div>
+    <div class="dialog-body">
+      <section>
+        <h3 class="team-tag">Background</h3>
+        <p>I hold a PhD in Mathematics and have over ten years of experience in applied research, mathematical modelling and the optimisation of industrial processes. At Fraunhofer ITWM, I worked on numerical simulation, data analysis and scientific software, with Python and C++ as my everyday tools.</p>
+        <p>My background in mathematics and programming was strong, but Data Science and AI were newer territory. I joined Le Wagon’s bootcamp to build hands-on experience in machine learning and to bring those skills into industry.</p>
+      </section>
+      <section>
+        <h3 class="team-tag">What I did</h3>
+        <p>Second Love is an application that assesses the condition of second-hand garments from a photo and decides whether they can be reused or should be recycled.</p>
+        <p>I focused on the data science side. I prepared and structured the dataset, built the data-processing pipelines, and together with my colleagues developed an image classification model using TensorFlow and transfer learning. I also explored anomaly detection techniques to spot garment defects.</p>
+      </section>
+      <section>
+        <h3 class="team-tag">Problems</h3>
+        <p>Data was the biggest challenge. We had to deal with class imbalance, uneven image quality and a huge variety of garment types and conditions, all while handling a large image dataset efficiently.</p>
+        <p>Finding the right architecture and training strategy took many experiments. Telling reusable from recyclable garments from images alone turned out to be especially hard.</p>
+      </section>
+      <section>
+        <h3 class="team-tag">Solution</h3>
+        <p>We worked systematically: we tested hypotheses, compared models and refined the data step by step. Above all, we relied on outstanding teamwork. Every team member brought unique expertise, took ownership and was always ready to help others.</p>
+        <p>Open communication, mutual respect and shared knowledge turned an initial idea into a working MVP in just a few weeks.</p>
+      </section>
+    </div>
+  </dialog>
+
+  <dialog class="member-dialog" id="member-desiree" aria-labelledby="member-desiree-title">
+    <div class="dialog-head">
+      <img class="dialog-photo" src="img/desiree.webp" alt="" width="96" height="96">
+      <div>
+        <h2 id="member-desiree-title">Desiree</h2>
+        <p class="role">Garment check model, API and web app</p>
+      </div>
+      <button type="button" class="member-close">Close</button>
+    </div>
+    <div class="dialog-body">
+      <section>
+        <h3 class="team-tag">Background</h3>
+        <p>I come from a practical background. I have worked as a carpenter and as a flight attendant, and I run several businesses of my own, where I build websites, online courses and digital products from scratch. I like making things that work in the real world, first with wood and tools, now with code. I joined Le Wagon’s Data Science and AI bootcamp to add data and AI skills to that, and to learn how to build products that use them.</p>
+      </section>
+      <section>
+        <h3 class="team-tag">What I did</h3>
+        <p>I built the API and the web app. The API connects the models of my teammates and returns a result for a photo. On the website I designed the whole flow: upload a photo, optionally remove the background, answer three short questions and see the result. I also trained the garment check model, which tells whether a photo shows a garment, built the automatic background removal and added the garment category to the app. Accessibility and privacy were part of the job too: readable colour contrast, a privacy policy and an imprint.</p>
+      </section>
+      <section>
+        <h3 class="team-tag">Problems</h3>
+        <p>Our models learned from photos with a black background, but real phone photos show beds, floors and sofas, so the same garment could get very different results. My garment check model let towels and blankets pass and sometimes rejected knitwear. My first idea for removing the background, a brush, made everything worse, and the same photo gave a slightly different cut-out every time, because the method starts from random values.</p>
+      </section>
+      <section>
+        <h3 class="team-tag">Solution</h3>
+        <p>I removed the brush and made it one click, which also cut the waiting time from several seconds to about half a second. I fixed the random starting value, so the same photo now always gives the same result. For the garment check model, I tested two newer versions against a rule I had set before training. Neither passed, so the first version stays, and the check is a hint, never a lock. I only show the garment category when the model is very sure. What I learned: measure before you swap a model, and keep the simpler solution when it works better.</p>
+      </section>
+    </div>
+  </dialog>
 
   <!-- Footer with the links to all info pages -->
   <footer>
     <p class="footer-links"><a href="imprint.html">Imprint</a> · <a href="privacy.html">Privacy Policy</a> · <a href="team.html" aria-current="page">Team</a> · <a href="project.html">About the project</a></p>
-    <p class="footer-note">Student project, created as part of the Le Wagon Data Science Bootcamp.</p>
+    <p class="footer-note">Student project, created as part of the Le Wagon Data Science and AI Bootcamp.</p>
   </footer>
+
+  <script>
+    // Open the pop-up of a person when its button is clicked
+    document.querySelectorAll("[data-open]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        document.getElementById(button.dataset.open).showModal();
+      });
+    });
+
+    // Close a pop-up with its Close button or with a click on the dark area around it.
+    // The Escape key closes it by default. The focus returns to the button that opened it.
+    document.querySelectorAll(".member-dialog").forEach(function (dialog) {
+      dialog.querySelector(".member-close").addEventListener("click", function () {
+        dialog.close();
+      });
+      dialog.addEventListener("click", function (event) {
+        if (event.target === dialog) {
+          dialog.close();
+        }
+      });
+    });
+  </script>
 </body>
 </html>

@@ -10,16 +10,17 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <!-- TODO before publishing (search for class "todo"):
-       1. Cloudflare: the full company name and address, as shown in your Cloudflare account
-       2. how long Cloudflare and Google Cloud keep their server logs
-       3. the data processing agreements with both providers
-          (the Google Cloud project belongs to a team member: agree in writing how it is used)
-       4. which safeguard covers the transfer to the USA
-       5. the address of the supervisory authority
-       6. have the whole text checked by someone who knows data protection law
+  <!-- Notes for keeping this page correct:
        What is written here comes from the code of the app (no cookies, no tracking, photo and
-       answers are only processed in memory). If the app changes, this text has to change too. -->
+       answers are only processed in memory). If the setup changes, this text has to change too:
+       the Google Cloud log retention (7 days), the hosting of the API by a team member, a move
+       of the website to another Cloudflare account (then also update the imprint), or a new
+       function that sends or stores data.
+       Sources: the Cloudflare data processing addendum (version 6.4) names the Data Privacy
+       Framework and, as a fallback, the standard contractual clauses. The Google Cloud data
+       processing addendum contains the standard contractual clauses. Google LLC and Cloudflare,
+       Inc. are listed as active participants of the EU-US Data Privacy Framework (checked on
+       16 December 2026). -->
   <main class="page">
     <!-- Link back to the app, for people who opened this page directly (the browser back button then has nowhere to go) -->
     <p class="back"><a href="index.html">&larr; Back to the app</a></p>
@@ -34,22 +35,25 @@
       67105 Schifferstadt, Germany<br>
       E-mail: <a href="mailto:desireekaidi@gmail.com">desireekaidi@gmail.com</a>
     </address>
+    <p>Second Love is a student project. The website is run by Desiree Kaidi. The interface (API) that analyses the photos is hosted by our team member Andrea in her own Google Cloud project, for this student project.</p>
 
     <h2>2. In short</h2>
     <ul>
       <li>We do not use cookies, tracking or web analytics.</li>
       <li>You do not need an account.</li>
       <li>Your photo and your answers are only used to calculate the result. The app does not store them.</li>
+      <li>Technical server logs, which contain your IP address, are kept for a short time only (see sections 3 and 5).</li>
       <li>The fonts are loaded from the same server, not from a third party.</li>
     </ul>
 
     <h2>3. Visiting the website</h2>
-    <p>The website is delivered by Cloudflare (Cloudflare Workers). When you open a page, your browser sends technical data, such as your IP address, the date and time, the page you asked for and the type of browser. The provider uses this data in server logs to deliver the page and to keep it secure.</p>
+    <p>The website is delivered by Cloudflare (Cloudflare Workers). Cloudflare delivers pages from data centres around the world. When you open a page, your browser sends technical data, such as your IP address, the date and time, the page you asked for and the type of browser. The provider uses this data in server logs to deliver the page and to keep it secure.</p>
     <p>Legal basis: Art. 6 (1) (f) GDPR (legitimate interest in a stable and secure operation).</p>
-    <p>Provider: Cloudflare <span class="todo">[add the full company name and address, as shown in your Cloudflare account]</span></p>
+    <p>Provider: Cloudflare, Inc., 101 Townsend St., San Francisco, CA 94107, USA. Its privacy policy is available at <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener">cloudflare.com/privacypolicy</a>.</p>
+    <p>Storage period of the logs: We have not switched on any logging of our own for the website. Cloudflare keeps technical logs only as long as it needs them to provide its service, as described in its privacy policy and in its data processing agreement.</p>
 
     <h2>4. Analysing a photo</h2>
-    <p>When you choose a photo, the website sends it to our interface (API). This happens twice: first the photo is checked to see whether it shows a single garment, then, after you continue, it is analysed. If you answer the optional questions, the answers are sent together with the photo.</p>
+    <p>When you choose a photo, the website sends it to our interface (API). This happens in several steps: first the photo is checked to see whether it shows a single garment. If you choose to remove the background, the garment is cut out from the photo. The app also estimates the category of the garment (for example tops or dress). Finally, after you continue, the photo is analysed to calculate the result. If you answer the optional questions, the answers are sent together with the photo.</p>
     <p>The API runs on Google Cloud, in the region Belgium (europe-west1). It reads the photo in its working memory, calculates the result with AI models and sends the result back. It does <strong>not</strong> save the photo or your answers.</p>
     <ul>
       <li><strong>Photos:</strong> Please do not upload photos that show people. If a photo contains personal data anyway, for example a person or a face, it is only processed to calculate the result and is not stored.</li>
@@ -59,39 +63,41 @@
     <p>Legal basis: Art. 6 (1) (b) GDPR (providing the function you ask for).</p>
 
     <h2>5. Server logs of the API</h2>
-    <p>Like the website, the API is run by a hosting provider (Google Cloud), who keeps logs of each request: the called function (for example /gate or /predict), the status, the time and the IP address. The photo and the answers are not part of these logs.</p>
-    <p>Storage period of the logs: <span class="todo">[x days: please check the settings in the Google Cloud project and with Cloudflare]</span></p>
+    <p>Like the website, the API is run by a hosting provider (Google Cloud), who keeps logs of each request: the called function (for example the garment check, the background removal, the category or the analysis), the status, the time and the IP address. The photo and the answers are not part of these logs.</p>
+    <p>Storage period of the logs of the API: 7 days. After that they are deleted automatically.</p>
+    <p>Provider: Google Cloud (Google LLC, USA, and its affiliates).</p>
 
     <h2>6. Who receives data</h2>
     <ul>
-      <li><strong>Cloudflare</strong>, for delivering the website.</li>
-      <li><strong>Google Cloud</strong>, for running the API.</li>
+      <li><strong>Cloudflare, Inc.</strong>, for delivering the website. Cloudflare works on our behalf as a processor. Its <a href="https://www.cloudflare.com/cloudflare-customer-dpa/" rel="noopener">Data Processing Addendum</a> is part of its terms of use.</li>
+      <li><strong>Google Cloud</strong>, for running the API. The API is hosted in the Google Cloud project of our team member Andrea, who looks after the settings and the logs of the project. She has accepted the <a href="https://cloud.google.com/terms/data-processing-addendum" rel="noopener">Google Cloud Data Processing Addendum</a>.</li>
     </ul>
-    <p>Both work on our behalf. <span class="todo">[Add the data processing agreements with both providers.]</span></p>
 
     <h2>7. Transfer to countries outside the EU</h2>
-    <p>Cloudflare and Google are companies from the USA. Data can therefore be transferred to the USA. This is covered by <span class="todo">[the EU-US Data Privacy Framework and/or standard contractual clauses: add which one applies]</span>.</p>
+    <p>Cloudflare and Google are companies from the USA, and Cloudflare delivers pages from data centres around the world. Data, in particular your IP address, can therefore be processed outside the EU, also in the USA. Even though the API runs in Belgium, access from the USA cannot be ruled out.</p>
+    <p>For Google Cloud, the transfer is covered mainly by the standard contractual clauses of the EU, which are part of the Google Cloud Data Processing Addendum, and additionally by the certification of Google LLC under the EU-US Data Privacy Framework.</p>
+    <p>For Cloudflare, the transfer is covered mainly by the EU-US Data Privacy Framework, under which Cloudflare, Inc. is certified. If this certification ends, the standard contractual clauses of the EU, which are part of the Cloudflare data processing addendum, apply instead.</p>
 
     <h2>8. How long data is kept</h2>
-    <p>Photos and answers are not stored. Server logs are kept for the time named above and then deleted.</p>
+    <p>Photos and answers are not stored. Server logs are kept for the time named in sections 3 and 5 and then deleted.</p>
 
     <h2>9. Your rights</h2>
     <p>You have the right to information (Art. 15 GDPR), correction (Art. 16), deletion (Art. 17), restriction of processing (Art. 18), data portability (Art. 20) and objection (Art. 21). Please write to the e-mail address above. Because we do not know who you are, we can only find data about you if you tell us details such as the time of your visit.</p>
-    <p>You also have the right to complain to a supervisory authority. For Rhineland-Palatinate this is the Landesbeauftragte für den Datenschutz und die Informationsfreiheit Rheinland-Pfalz, Hintere Bleiche 34, 55116 Mainz, Germany. <span class="todo">[Check the address before publishing.]</span></p>
+    <p>You also have the right to complain to a supervisory authority. For Rhineland-Palatinate this is the Landesbeauftragte für den Datenschutz und die Informationsfreiheit Rheinland-Pfalz, Hintere Bleiche 34, 55116 Mainz, Germany.</p>
 
     <h2>10. No automated decisions</h2>
     <p>The result is an estimate for your information. It has no legal effect on you and no decision about you is made by it (Art. 22 GDPR).</p>
 
     <h2>11. Student project</h2>
-    <p>Second Love is a student project. It can be changed or taken offline at any time.</p>
+    <p>Second Love is a student project. It is run privately by Desiree Kaidi, not for commercial purposes and not on behalf of Le Wagon. It can be changed or taken offline at any time.</p>
 
-    <p class="updated">Last updated: 13 December 2026</p>
+    <p class="updated">Last updated: 16 December 2026</p>
   </main>
 
   <!-- Footer with the links to all info pages -->
   <footer>
     <p class="footer-links"><a href="imprint.html">Imprint</a> · <a href="privacy.html" aria-current="page">Privacy Policy</a> · <a href="team.html">Team</a> · <a href="project.html">About the project</a></p>
-    <p class="footer-note">Student project, created as part of the Le Wagon Data Science Bootcamp.</p>
+    <p class="footer-note">Student project, created as part of the Le Wagon Data Science and AI Bootcamp.</p>
   </footer>
 </body>
 </html>
