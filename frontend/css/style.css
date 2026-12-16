@@ -691,8 +691,8 @@ footer :focus-visible { outline-color: #FAF7F2; }   /* the normal green ring wou
 .page address { font-style: normal; }
 .updated { margin-top: 40px; font-size: 0.9rem; color: var(--muted); }
 
-/* Marks a place the owner still has to fill in. Search for "todo" in the HTML to find them all.
-   Remove the class (and the brackets) once the text is final. */
+/* Marks a place that still has to be filled in. Search for "todo" in the HTML to find them all.
+   No page uses it at the moment. It stays here, so a forgotten placeholder would be easy to see. */
 .todo {
   background: var(--accent-soft);
   border-bottom: 2px dashed var(--accent);
@@ -732,12 +732,187 @@ footer :focus-visible { outline-color: #FAF7F2; }   /* the normal green ring wou
   .team-grid { grid-template-columns: 1fr; }
 }
 
+/* ---------- Team page: the button on each card and the pop-up with the full text ---------- */
+/* The card is a column, so the button always sits at the bottom, also when the names differ in length */
+.member { display: flex; flex-direction: column; align-items: flex-start; }
+
+/* "Read more": a quiet outlined button in the green of the other secondary buttons */
+.member-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: auto;
+  min-height: 44px;   /* a comfortable touch target */
+  padding: 10px 22px;
+  border: 2px solid var(--green);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--green);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+.member-open::after { content: "\2192"; }
+.member-open::after { content: "\2192" / ""; }   /* empty text version: the arrow is not read aloud */
+.member-open:hover { background: var(--green-soft); }
+
+/* The pop-up. The browser puts it in the middle of the screen and dims the page behind it. */
+.member-dialog {
+  width: min(680px, calc(100% - 24px));
+  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) + 12px);
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 30px 80px -24px rgba(31, 31, 31, 0.55);
+  overflow: hidden;   /* only the text part scrolls, so the Close button always stays visible */
+}
+.member-dialog[open] { display: flex; flex-direction: column; animation: dialog-in 0.25s ease both; }
+.member-dialog::backdrop { background: rgba(33, 58, 45, 0.6); }   /* the dark green of the footer, dimmed */
+.member-dialog[open]::backdrop { animation: backdrop-in 0.25s ease both; }
+@keyframes dialog-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* While a pop-up is open, the page behind it does not scroll */
+body:has(.member-dialog[open]) { overflow: hidden; }
+
+/* Top of the pop-up: photo, name, role and the Close button */
+.dialog-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 20px 16px 24px;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+}
+.dialog-photo { flex: none; width: 80px; height: 80px; border-radius: 50%; object-fit: cover; background: var(--green-soft); }
+.dialog-head h2 { margin: 0; font-size: 1.5rem; }
+.dialog-head .role { margin: 2px 0 0; font-weight: 600; color: var(--green); }
+.member-close {
+  flex: none;
+  margin-left: auto;
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 2px solid var(--green);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--green);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+.member-close:hover { background: var(--green-soft); }
+
+/* The text part */
+.dialog-body { overflow-y: auto; overscroll-behavior: contain; padding: 24px 28px 32px; }
+.dialog-body section + section { margin-top: 26px; }
+.dialog-body p { margin: 10px 0 0; max-width: 62ch; line-height: 1.65; }
+
+/* The labels above each text: a garment tag without a hole, like the one above the questions.
+   Two nested shapes with cut corners give the outline (outer = line colour, inner = soft green).
+   Text about 10:1 on the soft green, the outline about 3.6:1 on the card. */
+.team-tag {
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  margin: 0;
+  padding: 7px 16px 7px 22px;
+  background: var(--line);
+  clip-path: polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 0 calc(100% - 12px), 0 12px);
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  color: var(--green-dark);
+}
+.team-tag::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  z-index: -1;
+  background: var(--green-soft);
+  clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);
+}
+
+@media (max-width: 480px) {
+  .dialog-head { gap: 12px; padding: 16px 16px 14px 18px; }
+  .dialog-photo { width: 56px; height: 56px; }
+  .dialog-head h2 { font-size: 1.25rem; }
+  .member-close { padding: 8px 14px; }
+  .dialog-body { padding: 20px 18px 28px; }
+}
+
+/* ---------- Project page ---------- */
 /* Project page: table of the models. The wrapper scrolls sideways on narrow screens. */
 .table-wrap { overflow-x: auto; margin: 16px 0; }
 .models { width: 100%; border-collapse: collapse; min-width: 560px; }
 .models th, .models td { text-align: left; vertical-align: top; padding: 12px 14px; border-bottom: 1px solid var(--border); }
 .models th { font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .models caption { text-align: left; font-size: 0.9rem; color: var(--muted); padding-bottom: 8px; }
+/* Number columns: right aligned, digits of equal width, so they line up */
+.models th.num, .models td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* The row that was chosen. The word "kept" is in the table as well, so it does not rely on colour. */
+.models tr.chosen td { background: var(--green-soft); }
+
+/* Key numbers: three cards in a row */
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin: 24px 0; padding: 0; list-style: none; }
+.facts .fact {
+  max-width: none;
+  margin: 0;
+  padding: 20px 22px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) + 8px);
+  box-shadow: var(--shadow-soft);
+}
+.fact-number { display: block; font-family: var(--serif); font-size: 2rem; font-weight: 600; line-height: 1.1; color: var(--green); }
+.fact-label { display: block; margin-top: 6px; font-size: 0.95rem; color: var(--muted); }
+
+/* The steps of the app: a numbered list with a round number in front of each step */
+.flow { list-style: none; counter-reset: flow; margin: 20px 0; padding: 0; }
+.flow li { position: relative; counter-increment: flow; min-height: 40px; margin-bottom: 14px; padding: 4px 0 0 56px; }
+.flow li::before {
+  content: counter(flow);
+  position: absolute;
+  left: 0; top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  background: var(--green-soft);
+  color: var(--green);
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 1.1rem;
+}
+.flow strong { font-weight: 600; }
+
+/* A box for the limits: stated clearly, in the terracotta of the other hints. The text stays dark. */
+.callout {
+  margin: 20px 0;
+  padding: 16px 20px;
+  background: var(--green-soft);
+  border-left: 4px solid var(--green);
+  border-radius: 0 12px 12px 0;
+}
+.callout p { max-width: none; margin: 0; }
+
+
+/* Short explanations of terms */
+.terms { margin: 16px 0; }
+.terms dt { margin-top: 12px; font-weight: 600; }
+.terms dd { max-width: 68ch; margin: 2px 0 0; color: var(--muted); }
 
 /* ---------- Optional step: remove the background ---------- */
 #cutout-title:focus { outline: none; }   /* the script moves the focus here, no ring needed */
@@ -869,4 +1044,7 @@ footer :focus-visible { outline-color: #FAF7F2; }   /* the normal green ring wou
   /* The question flow: no sliding, bouncing or swinging */
   .q-step.enter, .q-summary.enter, .q-dot.swing, .gate-hint .tag-holder, .garment-type { animation: none; }
   .q-dot::before, .q-dot svg, .q-dot .cloth, .choice, .mark, .mark path, .noted { transition: none; }
+  /* The team pop-up: no fading or sliding */
+  .member-dialog[open], .member-dialog[open]::backdrop { animation: none; }
+  .member-open, .member-close { transition: none; }
 }

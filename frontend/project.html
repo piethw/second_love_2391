@@ -10,101 +10,72 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <!-- TODO (search for class "todo"): this is a first draft from what was built so far.
-       Parts marked with the orange background still need numbers or the view of the team.
-       Do not write numbers here that were not measured. -->
+  <!-- This page is written in general terms on purpose: it names no models, thresholds or figures,
+       so it stays correct when models or the way the result is calculated change. -->
   <main class="page">
     <!-- Link back to the app, for people who opened this page directly (the browser back button then has nowhere to go) -->
     <p class="back"><a href="index.html">&larr; Back to the app</a></p>
 
     <h1>About the project</h1>
-    <p class="lead">Second Love helps you decide what to do with a garment you no longer wear: pass it on or recycle it.</p>
+    <p class="lead">Second Love is a student project that asks a simple question: can a photo help you decide what to do with a garment you no longer wear? Wear it again, or recycle it.</p>
 
-    <h2>The idea</h2>
-    <p>Many clothes are thrown away, although someone else could still wear them. Second Love looks at a photo of a garment and gives a first estimate: <strong>reuse</strong> or <strong>recycle</strong>. <span class="todo">[Add the story behind the idea: why this topic, who it is for, what the task at the Le Wagon bootcamp was.]</span></p>
+    <h2>Why we did this</h2>
+    <p>Textile waste is a big problem in Europe, and much of it is never collected separately. Before clothes reach a sorting centre, a person at home decides what happens to them, usually without any training in sorting. We wanted to see whether a computer can support that decision.</p>
 
-    <h2>How the app works</h2>
-    <ol>
-      <li><strong>Photo:</strong> you choose a photo of one garment.</li>
-      <li><strong>Check:</strong> a first model checks whether the photo shows a single garment. If it doubts, you get a hint, and you can still continue.</li>
-      <li><strong>Questions:</strong> three optional questions about the condition, pilling and stains, because a photo cannot show everything.</li>
-      <li><strong>Analysis:</strong> a model looks at the photo and gives the estimate. A second, smaller model looks only at your answers.</li>
-      <li><strong>Result:</strong> you see whether reuse or recycling fits better, and how sure the model is.</li>
+    <h2>What the app does</h2>
+    <ol class="flow">
+      <li><strong>Photo and garment check.</strong> You upload a photo. The app checks whether it shows a garment. This is only a hint: you can always continue.</li>
+      <li><strong>Background removal (optional).</strong> The app can cut the garment out of the photo. Photos taken at home often show a bed, a floor or a sofa, which can confuse a computer model.</li>
+      <li><strong>Category (optional hint).</strong> When the app is quite sure, it suggests what kind of garment it is, for example trousers or a dress. You can correct it.</li>
+      <li><strong>Three questions.</strong> You can answer three short questions about the garment: its overall condition, pilling and stains.</li>
+      <li><strong>Result.</strong> The app gives an estimate: reuse or recycle. It is a suggestion to help you decide, not a verdict.</li>
     </ol>
 
-    <h2>The models</h2>
-    <div class="table-wrap" role="region" aria-label="Table of the models" tabindex="0">
-      <table class="models">
-        <caption>The three models in the app</caption>
-        <thead>
-          <tr><th scope="col">Model</th><th scope="col">Task</th><th scope="col">How it works</th><th scope="col">Result so far</th></tr>
-        </thead>
-        <tbody>
-          <tr>
-            <th scope="row">Reuse or recycle</th>
-            <td>Looks at the photo and estimates reuse (1) or recycle (0).</td>
-            <td>Convolutional neural network (EfficientNetB0) trained on photos of second-hand garments. <span class="todo">[Add: data, training, who built it]</span></td>
-            <td><span class="todo">[Add measured values]</span></td>
-          </tr>
-          <tr>
-            <th scope="row">Answers</th>
-            <td>Estimates reuse from the three answers alone.</td>
-            <td>Logistic regression on condition, pilling and stains. <span class="todo">[Add: who built it]</span></td>
-            <td><span class="todo">[Add measured values]</span></td>
-          </tr>
-          <tr>
-            <th scope="row">Gatekeeper</th>
-            <td>Checks whether a photo shows a single garment.</td>
-            <td>EfficientNetB0 with a small head. Trained on garments pasted onto photos from Open Images, with household photos, fabrics and photos of several garments as negatives, so it learns what is not a single garment.</td>
-            <td><span class="todo">[Add measured values from the last training]</span></td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    <p>At the moment the two estimates are shown next to each other and are not yet combined. <span class="todo">[Add what the team decides.]</span></p>
-
-    <h2>Data</h2>
-    <ul>
-      <li><strong>Garments:</strong> <span class="todo">[Describe the dataset of second-hand clothing: source, size, categories, how reuse and recycle were defined.]</span></li>
-      <li><strong>Backgrounds and negatives for the gatekeeper:</strong> photos from Open Images, without people or clothing. Photos of towels, blankets, rugs and tablecloths were added, because they are easily mixed up with clothes.</li>
-      <li><strong>Test photos:</strong> real photos taken by the team, kept apart and never used for training.</li>
-    </ul>
-
-    <h2>Technology</h2>
-    <ul>
-      <li><strong>Website:</strong> plain HTML, CSS and JavaScript, without a framework, delivered as a Cloudflare Worker.</li>
-      <li><strong>Interface (API):</strong> FastAPI in Python, with TensorFlow/Keras and scikit-learn, packed in a Docker image and run on Google Cloud Run.</li>
-      <li><strong>Training:</strong> notebooks on Kaggle with GPUs.</li>
-      <li><strong>Accessibility:</strong> text and colours follow the contrast rules of WCAG AA, the page works with the keyboard and with screen readers, and animations stop if your device asks for less motion.</li>
-    </ul>
-
-    <h2>Problems we faced</h2>
-    <ul>
-      <li><strong>The reuse model has never seen photos without clothing.</strong> A photo of a wardrobe still gets a result. That is why we built the gatekeeper.</li>
-      <li><strong>The gatekeeper confused fabrics with clothing.</strong> Towels, blankets and rugs were accepted as garments, and real clothes lying on a bed were sometimes refused. The test on artificial images looked perfect, the test with real photos did not. We collected more fabric photos and pasted clothes onto fabric backgrounds. <span class="todo">[Add the result of the last training.]</span></li>
-      <li><strong>The same photo gave different results</strong> in different versions of Keras, because random changes (flip, rotation, zoom) had been saved inside the model in training mode. We pinned the version and plan to train again without them.</li>
-      <li><strong>Training and live app must prepare photos in the same way.</strong> The app uses the same preprocessing code as the training.</li>
-      <li><strong>Data licences.</strong> We checked the licence of every dataset and did not use one that only allowed use in a competition.</li>
-      <li><strong>The first request is slow.</strong> After a pause the interface needs about a minute to wake up, so the page tells you.</li>
-      <li><span class="todo">[More problems from the team: data quality, time, teamwork, ...]</span></li>
-    </ul>
-
-    <h2>What we would do next</h2>
-    <ul>
-      <li>Cut the garment out of the photo before the analysis, so the background matters less. We still have to test whether this really helps.</li>
-      <li>Combine the estimate from the photo and the estimate from the answers into one result.</li>
-      <li>Train the reuse model again without the random layers, and test it with photos with a background.</li>
-      <li><span class="todo">[More ideas from the team.]</span></li>
-    </ul>
+    <h2>How it works, in simple words</h2>
+    <p>Behind the app are computer models that learned from thousands of photos of second-hand garments. The garments were photographed and judged by professional sorters in Sweden, who decided for each one whether it should be reused or recycled. The models learn to guess what a sorter would decide, using the photo and your answers.</p>
 
     <h2>What we learned</h2>
-    <p><span class="todo">[Optional: a few sentences from each team member.]</span></p>
+    <ul>
+      <li><strong>A photo alone is only a weak indication.</strong> Many things are hard to see in one photo: a hole on the back, a small stain, the feel of the fabric.</li>
+      <li><strong>A few simple questions add a lot.</strong> In our tests, asking about the condition helped more than the photo alone.</li>
+      <li><strong>The background matters.</strong> The same garment can get a different estimate on a bed than on a plain background. That is why the app offers to remove the background.</li>
+      <li><strong>An estimate is never a certainty.</strong> Computer models can be wrong, and we say so in the app.</li>
+    </ul>
+
+    <h2>Limits</h2>
+    <div class="callout">
+      <p>Our tests were small. They show a direction, not a guarantee.</p>
+    </div>
+    <ul>
+      <li>The results are estimates. They are no guarantee for the real condition of a garment or for the best use of it.</li>
+      <li>The models learned from garments judged by sorters in Sweden. Other countries and companies may decide differently.</li>
+      <li>Photos with a busy background, several garments, or a dark garment on a dark surface can lead to weaker results.</li>
+      <li>People may judge the condition of their own clothes differently from professional sorters.</li>
+      <li>Second Love is a student project. It can be changed at any time.</li>
+    </ul>
+
+    <h2>Responsible use</h2>
+    <p>Recycling a wearable garment ends its life early, while passing on a worn-out one moves the problem to someone else. That is why Second Love only offers an estimate. The decision stays with you.</p>
+
+    <h2>What comes next</h2>
+    <p>Ideas we would like to explore:</p>
+    <ul>
+      <li>Collect real photos from users, to learn how people really take photos of their clothes.</li>
+      <li>Test the questions with ordinary users.</li>
+      <li>Improve the models with more varied photos.</li>
+      <li>Use photos of both sides of a garment and closer views of possible defects.</li>
+    </ul>
+
+    <h2>Thanks</h2>
+    <p>We thank RISE Research Institutes of Sweden, Wargön Innovation and Myrorna for making their dataset of second-hand garments openly available (CC BY 4.0).</p>
+
+    <p class="updated">Last updated: 16 December 2026</p>
   </main>
 
   <!-- Footer with the links to all info pages -->
   <footer>
     <p class="footer-links"><a href="imprint.html">Imprint</a> · <a href="privacy.html">Privacy Policy</a> · <a href="team.html">Team</a> · <a href="project.html" aria-current="page">About the project</a></p>
-    <p class="footer-note">Student project, created as part of the Le Wagon Data Science Bootcamp.</p>
+    <p class="footer-note">Student project, created as part of the Le Wagon Data Science and AI Bootcamp.</p>
   </footer>
 </body>
 </html>
