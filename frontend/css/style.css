@@ -166,6 +166,8 @@ label:has(input:focus-visible),
   box-shadow: var(--shadow-soft);
 }
 .card h2 { font-size: 1.6rem; margin-top: 0; }
+/* When a card is scrolled into view, a small space stays above it */
+#upload, #cutout, #questions, #loading, #result { scroll-margin-top: 16px; }
 
 /* ---------- Upload ---------- */
 .drop {

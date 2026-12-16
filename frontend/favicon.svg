@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Dark green rounded square, like the brand mark on the page -->
+  <rect width="32" height="32" rx="8" fill="#2F4F3E"/>
+  <!-- Cream heart, the same shape as the reuse icon of the result card -->
+  <g transform="translate(4 4)">
+    <path d="M12 21s-7-4.4-9.3-9A5.3 5.3 0 0 1 12 6.3 5.3 5.3 0 0 1 21.3 12C19 16.6 12 21 12 21z" fill="#FAF7F2" stroke="#FAF7F2" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+</svg>

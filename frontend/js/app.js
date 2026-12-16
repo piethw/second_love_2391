@@ -84,6 +84,16 @@ function shownPhotoSrc() {
 }
 
 /**
+ * Scroll to the top edge of a card, so the person sees the new step from its beginning
+ * (the page would otherwise stay where the last button was). Without animation if the
+ * person asked their device for less motion.
+ * @param {HTMLElement} card - the card to bring into view
+ */
+function scrollToCard(card) {
+  card.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+}
+
+/**
  * Take a chosen photo: check its type, show the preview and ask the gatekeeper in the background.
  * @param {File} file - the photo from the file input or from drag and drop
  */
@@ -140,6 +150,7 @@ async function analyse() {
   uploadCard.classList.add("hidden");
   questions.classList.add("hidden");
   loading.classList.remove("hidden");
+  scrollToCard(loading);   // show the loading card from its top edge
   $("scan-img").src = shownPhotoSrc();
   slowHint.classList.add("hidden");
   slowTimer = setTimeout(() => slowHint.classList.remove("hidden"), SLOW_HINT_MS);
@@ -202,7 +213,8 @@ function showResult(data) {
   result.classList.remove("hidden", "fade-in");
   void result.offsetWidth; // restart the animation
   result.classList.add("fade-in");
-  $("result-title").focus();
+  scrollToCard(result);   // show the whole result card from its top edge
+  $("result-title").focus({ preventScroll: true });
 }
 
 
@@ -566,6 +578,7 @@ function go(step, fromSummary, focus) {
   updateProgress();
   updateNav();
   if (focus) {   // move the focus, so screen readers announce the new question
+    scrollToCard(questions);   // and show the card from its top edge, so the person does not land in the middle of it
     const target = step === 3 ? $("q-summary-title") : qSteps.children[step].querySelector("legend");
     if (target) target.focus({ preventScroll: true });
   }
