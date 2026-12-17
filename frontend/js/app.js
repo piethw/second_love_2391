@@ -16,6 +16,10 @@ const SLOW_HINT_MS = 8000;
 // (also long enough for a sleeping API to wake up)
 const GATE_WAIT_MS = 20000;
 
+// The result is "reuse" from this score on. It must be the same number as DECISION_THRESHOLD in api/fast.py.
+// It is only used to turn the score of the API into the percentage on the result card.
+const DECISION_THRESHOLD = 0.6;
+
 // Icons for the result card, as inline SVG so that no extra file has to be loaded
 const ICONS = {
   reuse: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.4-9.3-9A5.3 5.3 0 0 1 12 6.3 5.3 5.3 0 0 1 21.3 12C19 16.6 12 21 12 21z"/></svg>',
@@ -205,17 +209,38 @@ function showResult(data) {
     ? "Donate it, resell it or swap it with a friend."
     : "Take it to a textile recycling point near you.";
 
-  // One statement only: the confidence line, the bar and the answers line are not shown any more
-  $("result-confidence").classList.add("hidden");
+  // Confidence in the statement shown. The score of the API is rescaled, so that the decision
+  // threshold counts as 50 %: below it the result is "recycle", from it on "reuse". The number
+  // shown is always the confidence of the statement on the page, so it is never below 50 %.
+  const confidenceEl = $("result-confidence");
+  const barEl = $("bar-fill");
+  let percent = null;
+  if (typeof data.score === "number") {
+    const rescaled = data.score <= DECISION_THRESHOLD
+      ? data.score * 0.5 / DECISION_THRESHOLD
+      : 0.5 + (data.score - DECISION_THRESHOLD) * 0.5 / (1 - DECISION_THRESHOLD);
+    percent = Math.round((isReuse ? rescaled : 1 - rescaled) * 100);
+    confidenceEl.textContent = `Confidence for ${isReuse ? "reuse" : "recycle"}: ${percent} %`;
+    confidenceEl.classList.remove("hidden");
+    barEl.parentElement.classList.remove("hidden");
+    barEl.style.width = "0";   // the bar grows after the card is shown
+  } else {                    // an older API without a score: show no number
+    confidenceEl.classList.add("hidden");
+    barEl.parentElement.classList.add("hidden");
+  }
+  // The result of the answers alone is not shown, it would contradict the one statement
   $("result-answers").classList.add("hidden");
-  $("bar-fill").parentElement.classList.add("hidden");
 
   result.classList.remove("hidden", "fade-in");
   void result.offsetWidth; // restart the animation
   result.classList.add("fade-in");
   scrollToCard(result);   // show the whole result card from its top edge
   $("result-title").focus({ preventScroll: true });
+  if (percent !== null) {
+    requestAnimationFrame(() => requestAnimationFrame(() => { barEl.style.width = `${percent}%`; }));
+  }
 }
+
 
 
 // Connect the buttons and the drop zone to the functions above
